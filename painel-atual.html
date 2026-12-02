@@ -979,6 +979,12 @@
            ["fit","gourmet","ambas"].forEach(function(u){
              var b=DATA[u][p];
              b.comparacao = {periodo:titulo, anual:fmtBR(anoIni)+" a "+fmtBR(anoFim), corte:hora, base:cs[2].unidades[u].fat};
+             if(u==="ambas"){
+               b.comparacao.lojas=["fit","gourmet"].map(function(chave){
+                 const base=cs[2].unidades[chave].fat;
+                 return {nome:chave==="fit"?"Vila Fit":"Vila Gourmet", atual:d.unidades[chave].fat, base:base};
+               });
+             }
              b.ultimaConferencia = new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo"});
              b.deltaFat=pct(b.fat,cs[0].unidades[u].fat);b.deltaMesAnt=pct(b.fat,cs[1].unidades[u].fat);
              b.deltaAnoAnt=pct(b.fat,cs[2].unidades[u].fat);b.fatMesAnterior=cs[1].unidades[u].fat;b.fatAnoAnterior=cs[2].unidades[u].fat;
@@ -1623,6 +1629,12 @@ function renderKPIs(){
     </div>`;
   }).join('');
   const rangeEl = document.getElementById('periodRange');
+  if(d.selecionado && (state.period==="hoje" || state.period==="ontem") && d.horaMaxima){
+    const horario=document.createElement('div');
+    horario.className='ticket-ref';
+    horario.textContent='Vendas até '+String(d.horaMaxima).slice(0,5);
+    row.firstElementChild.querySelector('.ticket-value').after(horario);
+  }
   if(d.comparacao){
     const c=d.comparacao, detalhes=document.createElement('details');
     const titulo=document.createElement('summary'); titulo.textContent='Ver cálculo';
@@ -1632,6 +1644,17 @@ function renderKPIs(){
     const linhas=[unidade, c.periodo+' · '+moeda(d.fat), c.anual+' · '+(c.base==null?'sem base':moeda(c.base)),
       c.corte?'Até '+c.corte:'Período integral', 'Consulta às '+d.ultimaConferencia];
     if(d.deltaAnoAnt!=null) linhas.push('Variação anual = (atual ÷ histórico − 1) × 100');
+    if(c.lojas){
+      linhas.push('Variação anual por operação');
+      for(const loja of c.lojas){
+        if(loja.base==null || loja.atual==null){
+          linhas.push(loja.nome+' · comparação indisponível');
+          continue;
+        }
+        const diferenca=Number(loja.atual)-Number(loja.base);
+        linhas.push(loja.nome+' · '+moeda(loja.atual)+' contra '+moeda(loja.base)+' · '+(diferenca>0?'+':'')+moeda(diferenca));
+      }
+    }
     for(const linha of linhas){const el=document.createElement('div');el.textContent=linha;detalhes.appendChild(el);}
     row.firstElementChild.appendChild(detalhes);
   }
