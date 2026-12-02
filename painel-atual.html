@@ -932,7 +932,7 @@
        ["fit","gourmet","ambas"].forEach(function(u){
          var anterior=DATA[u][p],b=blocoResumo(dados.unidades[u],titulo);
          if(anterior&&anterior.inicio===de&&anterior.fim===ate){
-           ["deltaFat","deltaMesAnt","deltaAnoAnt","fatMesAnterior","fatAnoAnterior"].forEach(function(k){b[k]=anterior[k];});
+           b.ultimaConferencia = anterior.ultimaConferencia;
          }
          b.inicio=de;b.fim=ate;b.mensal=mensal;b.fechado=fim<new Date(hoje.getFullYear(),hoje.getMonth(),1,12);
          if(mensal&&!b.fechado&&fim.getDate()>=5&&!b.semDados)b.proj=b.fat/fim.getDate()*fimMes(fim).getDate();
@@ -978,6 +978,8 @@
            if(v!==cargaVersao)return;
            ["fit","gourmet","ambas"].forEach(function(u){
              var b=DATA[u][p];
+             b.comparacao = {periodo:titulo, anual:fmtBR(anoIni)+" a "+fmtBR(anoFim), corte:hora, base:cs[2].unidades[u].fat};
+             b.ultimaConferencia = new Date().toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo"});
              b.deltaFat=pct(b.fat,cs[0].unidades[u].fat);b.deltaMesAnt=pct(b.fat,cs[1].unidades[u].fat);
              b.deltaAnoAnt=pct(b.fat,cs[2].unidades[u].fat);b.fatMesAnterior=cs[1].unidades[u].fat;b.fatAnoAnterior=cs[2].unidades[u].fat;
            });renderKPIs();renderRunrate();renderActions();
@@ -1000,6 +1002,9 @@
          if(v!==cargaVersao)return;
          if(resultados.some(function(r){return r.status==="rejected";})){
            nota.textContent="PERÍODO CARREGADO · comparativos ou histórico semanal indisponíveis; tente atualizar";nota.style.color="var(--gourmet)";
+           if(resultados[0].status==="rejected"){
+             ["fit","gourmet","ambas"].forEach(function(u){DATA[u][p].comparacaoErro=true;});renderKPIs();
+           }
            if(resultados[1].status==="rejected"){
              document.getElementById("focusBody").innerHTML='<tr><td colspan="2" class="focus-empty">Não foi possível carregar o histórico semanal. Selecione o período novamente.</td></tr>';
            }
@@ -1569,6 +1574,12 @@ function renderKPIs(){
   } else {
     extraCompares.push({ up: d.deltaAnoAnt>=0, text: (d.deltaAnoAnt>=0?'+':'')+d.deltaAnoAnt.toFixed(1)+'% vs '+(periodoDiario ? 'mesmo dia da semana no ano anterior' : 'mesmo '+rotulo+' do ano anterior') });
   }
+  if(d.selecionado && !d.comparacao){
+    const falhou = d.comparacaoErro || d.detalhesErro;
+    extraCompares.splice(0, extraCompares.length, {up:null,text:falhou ? 'Comparativo indisponível. Selecione o período novamente.' : 'Buscando histórico…'});
+  } else if(d.comparacao && d.deltaAnoAnt==null){
+    extraCompares[extraCompares.length-1]={up:null,text:'Base anual sem valor para calcular a variação'};
+  }
   const kpis = [
     { label:'Faturamento', value: fmtR(d.fat), delta: faturamentoDelta, deltaLabel: faturamentoLabel, extra: extraCompares },
     { label:'Itens por ticket', value: d.itT.toFixed(2).replace('.',','), delta: d.itT-d.itMeta, deltaLabel: 'meta '+d.itMeta.toFixed(2).replace('.',',') },
@@ -1589,6 +1600,7 @@ function renderKPIs(){
     } else {
       deltaHtml = `<span class="ticket-ref">${k.deltaLabel}</span>`;
     }
+    if(k.label==="Faturamento" && d.selecionado && !d.comparacao) deltaHtml="";
     let extraHtml = '';
     if(k.extra && k.extra.length){
       extraHtml = k.extra.map(e=>{
@@ -1611,6 +1623,18 @@ function renderKPIs(){
     </div>`;
   }).join('');
   const rangeEl = document.getElementById('periodRange');
+  if(d.comparacao){
+    const c=d.comparacao, detalhes=document.createElement('details');
+    const titulo=document.createElement('summary'); titulo.textContent='Ver cálculo';
+    detalhes.appendChild(titulo);
+    const unidade={fit:'Vila Fit',gourmet:'Vila Gourmet',ambas:'Vila Fit + Vila Gourmet'}[state.unit];
+    const moeda=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    const linhas=[unidade, c.periodo+' · '+moeda(d.fat), c.anual+' · '+(c.base==null?'sem base':moeda(c.base)),
+      c.corte?'Até '+c.corte:'Período integral', 'Consulta às '+d.ultimaConferencia];
+    if(d.deltaAnoAnt!=null) linhas.push('Variação anual = (atual ÷ histórico − 1) × 100');
+    for(const linha of linhas){const el=document.createElement('div');el.textContent=linha;detalhes.appendChild(el);}
+    row.firstElementChild.appendChild(detalhes);
+  }
   if(d.periodo) rangeEl.textContent = 'Período exibido: ' + d.periodo;
   else rangeEl.textContent = '';
 }
