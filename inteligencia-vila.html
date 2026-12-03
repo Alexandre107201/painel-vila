@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inteligência Vila · BETA</title>
+<style>
+:root{color-scheme:dark;--bg:#101619;--card:#192226;--line:#324045;--dim:#afc1c5;--mint:#75e2bf;--gold:#ffca76;--blue:#a5bdff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7f7;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1240px;margin:auto;padding:24px 28px 64px}header,.row,nav,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.between{justify-content:space-between}header{padding-bottom:18px;border-bottom:1px solid var(--line)}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em}h2{font-size:20px;letter-spacing:-.02em;margin:3px 0 8px}h3{font-size:16px;margin:12px 0 5px}p,small,label,summary{color:var(--dim)}small,label{font-size:13px}a{color:var(--mint);text-underline-offset:4px}nav{margin:14px 0;gap:18px}nav a{text-decoration:none;font-weight:600;font-size:14px}button,input,select{font:inherit;color:inherit;background:#111b1f;border:1px solid #506268;border-radius:8px;padding:9px 12px;max-width:100%;min-height:43px}button,select,summary{cursor:pointer}button:hover,button:focus-visible,input:focus-visible,select:focus-visible{border-color:var(--mint)}button.primary{background:var(--mint);color:#092d24;font-weight:750;border:none}label>*{display:block;margin-top:4px;color:white}form{align-items:end;margin:14px 0}section,article{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0}section{margin-top:16px;scroll-margin-top:10px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}.pair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.tag,.eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mint)}.tag{padding:4px 8px;background:#173a32;border-radius:6px;vertical-align:middle;letter-spacing:.08em}.value{font-size:clamp(21px,2.05vw,30px);letter-spacing:-.035em;font-weight:720;margin:6px 0;overflow-wrap:anywhere}.warn{color:var(--gold)}.good{color:var(--mint)}.forecast{color:var(--blue)}.scroll{overflow:auto;max-height:480px;margin-top:12px}table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;text-align:right;font-size:14px}th,td{padding:10px 9px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-size:12px;font-weight:600;background:var(--card);position:sticky;top:0;z-index:1}td:first-child,th:first-child{text-align:left}td:first-child{position:sticky;left:0;background:var(--card)}th:first-child{left:0;z-index:2}.heat{border-spacing:4px;table-layout:fixed;min-width:640px}.heat td{border:none;border-radius:5px;padding:6px;font-weight:600}.heat th{text-align:center}.heat td:not(:first-child){text-align:center}.key{display:inline-block;width:92px;height:10px;border-radius:3px;background:linear-gradient(90deg,#203239,#76e7b9)}.bar{height:7px;border-radius:2px;background:var(--mint);margin:4px 0;min-width:1px}.old{background:#8395a1}.bars{min-width:74px;width:100%}.note{margin-top:10px;font-size:13px}.big{font-size:19px;font-weight:650}.space{margin-top:16px}.live{border-left:3px solid var(--mint)}.plan{border-top:2px solid var(--blue)}[hidden]{display:none!important}button.link{border:0;padding:0;min-height:32px;background:none;color:var(--mint);text-decoration:underline}.events>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}details{margin-top:12px}#status{min-height:22px}.split{display:flex;gap:16px;flex-wrap:wrap}.split>div{flex:1;min-width:230px}footer{margin-top:24px;color:var(--dim)}@media(max-width:880px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pair{grid-template-columns:1fr}}@media(max-width:560px){main{padding:16px 12px 40px}section,article{padding:14px}.grid{gap:8px}.value{font-size:19px}form label{flex:1 1 125px}form input,form select{width:100%;min-width:0}input,select{font-size:16px}nav{gap:12px}.heat{min-width:585px}.scroll{max-height:420px}th,td{padding:8px 6px}}@media print{body{background:white;color:black}nav,button,form,header a{display:none}section,article,td:first-child,th{background:white!important;color:black}p,small,.eyebrow,.good,.warn,.forecast{color:#24353b}.scroll{max-height:none;overflow:visible}main{padding:0}.grid{display:block}table{font-size:10px}.heat{min-width:0}tr{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">Praia Clube &nbsp; / &nbsp; Painel Vila</div><h1>Inteligência Vila <span class="tag">BETA</span></h1></div><a href="painel-atual.html">← Dashboard Antigo</a></header>
+<nav aria-label="Seções"><a href="#vendas">Vendas</a><a href="#horarios">Horários e escala</a><a href="#previsao">Previsão</a><a href="#agenda">Eventos</a><button class="link" id="print">Imprimir resumo</button></nav>
+<form id="filters">
+<label>Operação<select id="op"><option value="ambas">Fit + Gourmet</option><option value="fit">Vila Fit</option><option value="gourmet">Vila Gourmet</option></select></label>
+<label>Histórico<select id="period"><option value="7">7 dias até ontem</option><option value="14">14 dias até ontem</option><option value="28">28 dias até ontem</option><option value="month">Acumulado até ontem</option><option value="custom">Personalizado</option></select></label>
+<label>De<input type="date" id="start" required></label><label>Até<input type="date" id="end" required></label>
+<button class="primary">Atualizar</button></form>
+<noscript>Ative o JavaScript para consultar os dados.</noscript><p id="status" role="status"></p>
+<div id="results" hidden>
+<section class="live"><div class="eyebrow" id="todayLabel"></div><div id="live"></div></section>
+<div id="vendas" class="space"><div class="eyebrow">Realizado · histórico</div><h2 id="range"></h2><p id="quality"></p><div class="grid" id="kpis"></div></div>
+<div class="grid pair">
+<article><h2>Vendas por dia</h2><p id="compare"></p><div id="daily"></div></article>
+<article><h2>Produtos por faturamento</h2><p>As quantidades seguem a unidade cadastrada na Teknisa.</p><div id="products"></div></article>
+</div>
+<section id="horarios"><div class="row between"><div><div class="eyebrow">Movimento por horário</div><h2>Quando a loja mais vende?</h2></div><label>Intervalo<select id="step"><option value="2">1 hora</option><option value="1">30 minutos</option></select></label></div>
+<p>Média de faturamento em reais por dia da semana. Cada coluna informa quantos dias entraram na média.</p>
+<div id="peak" class="space" role="status"></div><div id="map"></div>
+<small>Menor <span class="key"></span> maior · Valores arredondados no mapa. Traço indica falta de base. No celular, deslize a tabela para os lados.</small>
+<h3>Detalhe a cada 30 minutos</h3>
+<div class="row"><label>Dia observado<select id="day"></select></label><label>Meta opcional em R$ por pessoa a cada 30 min<input id="capacity" type="number" min="0.01" step="0.01" placeholder="Informe sua meta"></label></div>
+<div id="slots"></div><p class="note">A simulação de equipe divide a venda observada pela sua meta e arredonda para cima. Considere também funções, pausas e equipe mínima ao montar a escala.</p></section>
+<section class="plan" id="previsao"><div class="row between"><div><div class="eyebrow forecast">Estimativa · a partir de amanhã</div><h2>Previsão de faturamento</h2></div><label>Horizonte<select id="horizon"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option></select></label></div>
+<p>Usamos a mediana do mesmo dia da semana nas últimas oito semanas, com pelo menos três datas disponíveis. A faixa mostra o menor e o maior valor observado. O histórico selecionado acima não altera esta previsão.</p>
+<div id="outlook"></div><p class="note">Clima, feriados e férias não entram automaticamente. Os ajustes de eventos são hipóteses suas. Dias com registros podem conter vendas parciais.</p></section>
+</div>
+<section id="agenda"><div class="eyebrow">Planejamento local</div><h2>Eventos do Praia Clube</h2><p>Registre um evento e, se quiser, estime o impacto nas vendas do dia. Sem ajuste, a previsão permanece igual. Os registros ficam apenas neste navegador.</p>
+<form id="eventForm"><label>Data<input id="eventDate" type="date" required></label><label>Evento<input id="eventName" maxlength="80" placeholder="Ex. torneio de vôlei" required></label><label>Operação<select id="eventOp"><option value="ambas">As duas</option><option value="fit">Vila Fit</option><option value="gourmet">Vila Gourmet</option></select></label><label>Ajuste opcional (%)<input id="impact" type="number" min="-100" max="1000" step="0.1" placeholder="Ex. 15 ou -10"></label><button class="primary">Adicionar evento</button></form>
+<p id="eventStatus" role="status"></p><div class="events" id="events"></div><small>Se houver vários eventos, os percentuais são somados por unidade, com redução limitada a 100%. Para corrigir um evento, remova e cadastre de novo.</small></section>
+<footer>Fonte · Teknisa via Supabase, somente leitura. Datas e horários de Brasília. Atualização automática a cada 15 minutos com a aba visível.<details><summary>Como interpretar os dados</summary><p>O histórico aceita até 31 dias encerrados. O acumulado começa no primeiro dia do mês de ontem. A comparação recua semanas inteiras até o período anterior sem sobreposição. No consolidado, exigimos registros das duas lojas para incluir o dia. A presença de registros não comprova o fechamento. O ticket usa os cupons do resumo diário. O mapa só inclui dias em que a soma e o número de linhas por loja conferem com o resumo e todas as vendas têm horário. Faixas sem lançamento nesses dias contam como R$ 0. A previsão consolidada soma as medianas por loja, usando as mesmas datas nas duas. Os extremos históricos são do total diário.</p></details></footer>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id), api='https://bbhtrxuaumhpqtbcgewc.supabase.co/rest/v1/', key='sb_publishable_VO0CBuxqDHhk3n5IwcFjBA_cDwfq0JK';
+const zone='America/Sao_Paulo', today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date()), clock=()=>new Date().toLocaleTimeString('pt-BR',{timeZone:zone});
+const date=d=>new Date(d+'T12:00:00Z'), add=(d,n)=>new Date(+date(d)+n*86400000).toISOString().slice(0,10), days=(a,b)=>Math.round((date(b)-date(a))/86400000)+1;
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)), dow=d=>(date(d).getUTCDay()+6)%7, weekdays=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], br=d=>d.split('-').reverse().join('/'), short=d=>weekdays[dow(d)]+' '+br(d).slice(0,5);
+const money=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—', num=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:3}):'—', pct=n=>Number.isFinite(n)?(n>0?'+':'')+num(Math.round(n*10)/10)+'%':'—';
+const sum=a=>a.reduce((x,y)=>x+y,0), median=a=>{const b=[...a].sort((x,y)=>x-y);return (b[(b.length-1)>>1]+b[b.length>>1])/2};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={fit:'Vila Fit',gourmet:'Vila Gourmet',ambas:'Fit + Gourmet'}, units=o=>o==='ambas'?['fit','gourmet']:[o], time=i=>String(Math.floor(i/2)).padStart(2,'0')+(i%2?':30':':00');
+const table=(heads,rows,cls='')=>'<div class="scroll"><table class="'+cls+'"><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>', row=a=>'<tr>'+a.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+const card=(title,v,n)=>'<article><small>'+title+'</small><div class="value">'+v+'</div><small>'+n+'</small></article>', change=(a,b)=>b>0&&Number.isFinite(a)?'<span class="'+(a>=b?'good':'warn')+'">'+pct((a/b-1)*100)+'</span>':'—';
+let state=null,controller,events=[],last=0;
+const eventKey='vila.inteligencia.eventos.v1';
+try{const a=JSON.parse(localStorage.getItem(eventKey)||'[]');events=a.filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.d)&&typeof e.name==='string'&&Object.hasOwn(names,e.op)&&Number.isFinite(e.p))}catch{$('eventStatus').textContent='Armazenamento local indisponível.'}
+function matching(d,u){return events.filter(e=>e.d===d&&(e.op==='ambas'||e.op===u))}
+function eventNames(d,o){return events.filter(e=>e.d===d&&(o==='ambas'||e.op==='ambas'||e.op===o)).map(e=>esc(e.name)).join(', ')}
+function renderEvents(){
+ $('events').innerHTML=events.length?events.map((e,i)=>'<div><span>'+br(e.d)+' · '+esc(e.name)+' · '+names[e.op]+' · '+pct(e.p)+'</span><button data-index="'+i+'" aria-label="Remover '+esc(e.name)+'">Remover</button></div>').join(''):'<p>Nenhum evento cadastrado neste navegador.</p>';
+ if(state){forecast(state);historyView(state)}
+}
+function saveEvents(next){try{localStorage.setItem(eventKey,JSON.stringify(next));events=next;$('eventStatus').textContent='Agenda atualizada neste navegador.';renderEvents();return true}catch{$('eventStatus').textContent='Não foi possível salvar. Verifique o armazenamento do navegador.';return false}}
+$('eventForm').onsubmit=e=>{e.preventDefault();const name=$('eventName').value.trim();if(!name)return;if(saveEvents([...events,{d:$('eventDate').value,name,op:$('eventOp').value,p:Number($('impact').value)}].sort((a,b)=>a.d.localeCompare(b.d)))){$('eventName').value='';$('impact').value=''}};
+$('events').onclick=e=>{if(e.target.dataset.index!=null)saveEvents(events.filter((_,i)=>i!==Number(e.target.dataset.index)))};
+async function get(s,path,params){
+ const url=new URL(api+path);for(const [k,v] of params)url.searchParams.append(k,v);
+ const r=await fetch(url,{headers:{apikey:key},cache:'no-store',signal:AbortSignal.any([s.signal,AbortSignal.timeout(30000)])});
+ if(!r.ok)throw Error('Consulta indisponível (HTTP '+r.status+')');return r.json()
+}
+const bounds=(a,b)=>[['data','gte.'+a],['data','lte.'+b]];
+function rpc(s,a,b,extra){return get(s,'rpc/painel_resumo_v1',[['p_inicio',a],['p_fim',b],...Object.entries(extra)])}
+function record(s,d,u){return s.by.get(d+'|vila_'+u)}
+function total(s,d){
+ const a=s.us.map(u=>record(s,d,u));if(a.some(r=>!r||!(r.linhas>0)||r.faturamento==null))return null;
+ return {fat:sum(a.map(r=>+r.faturamento)),tickets:a.some(r=>r.vendas==null)?null:sum(a.map(r=>+r.vendas))}
+}
+function historyView(s){
+ const a=s.dates.map(d=>({d,x:total(s,d),y:total(s,add(d,-s.shift))})),ok=a.filter(t=>t.x),pairs=ok.filter(t=>t.y);
+ const fat=ok.length?sum(ok.map(t=>t.x.fat)):null,tickets=ok.length&&ok.every(t=>t.x.tickets!=null)?sum(ok.map(t=>t.x.tickets)):null;
+ const prev=sum(pairs.map(t=>t.y.fat)),cur=sum(pairs.map(t=>t.x.fat)),max=Math.max(1,...a.flatMap(t=>[t.x?.fat||0,t.y?.fat||0]));
+ $('range').textContent=names[s.op]+' · '+br(s.a)+' a '+br(s.b);
+ $('quality').className=ok.length===a.length&&pairs.length===a.length?'':'warn';
+ $('quality').textContent=ok.length+'/'+a.length+' dias com registros '+(s.us.length===2?'nas duas lojas':'na loja selecionada')+'. '+pairs.length+' pares comparáveis. Datas sem base ficam fora dos cálculos. Fechamento não auditado.';
+ $('kpis').innerHTML=card('Faturamento',money(fat),ok.length+' dias incluídos')+card('Variação comparável',change(cur,prev),money(pairs.length?cur:null)+' ante '+money(pairs.length?prev:null))+card('Cupons',num(tickets==null?null:Math.round(tickets)),'Resumo da Teknisa')+card('Ticket médio',money(tickets>0?fat/tickets:null),'Faturamento por cupom');
+ $('compare').innerHTML='<span class="good">■ Seleção</span> &nbsp; <span style="color:#a7b7c1">■ '+s.shift+' dias antes</span> · '+br(add(s.a,-s.shift))+' a '+br(add(s.b,-s.shift));
+ const bar=(v,c)=>v>0?'<div class="bar '+c+'" style="width:'+100*v/max+'%"></div>':'<div style="height:7px"></div>';
+ $('daily').innerHTML=table(['Dia','Tendência','Realizado','Anterior','Variação'],a.map(t=>row([short(t.d)+'<br><small>'+eventNames(t.d,s.op)+'</small>','<div class="bars">'+bar(t.x?.fat,'')+bar(t.y?.fat,'old')+'</div>',money(t.x?.fat),money(t.y?.fat),change(t.x?.fat,t.y?.fat)])));
+}
+async function live(s){
+ const prev=add(s.t,-7);
+ $('todayLabel').textContent='Hoje · '+br(s.t)+' · parcial · '+names[s.op];
+ const rows=await Promise.all(s.us.map(async u=>{
+  const r=record(s,s.t,u),h=r?.hora_maxima;
+  if(!h)return {u,now:r?+r.faturamento:null,h:null,before:null};
+  let before=null;
+  if(record(s,prev,u))try{const b=(await rpc(s,prev,prev,{p_hora_limite:h})).unidades[u];if(b.linhas>0)before=+b.fat}catch{}
+  return {u,h,now:+r.faturamento,before}
+ }));
+ if(state!==s)return;
+ const val=k=>rows.every(r=>r[k]!=null)?sum(rows.map(r=>r[k])):null;
+ $('live').innerHTML='<div class="row"><strong class="value">'+money(val('now'))+'</strong>'+change(val('now'),val('before'))+'</div><div class="split">'+rows.map(r=>'<div><b>'+names[r.u]+' · '+money(r.now)+'</b><p>Última venda '+(r.h||'indisponível')+' · '+br(prev)+' até esse horário '+money(r.before)+' '+change(r.now,r.before)+'</p></div>').join('')+'</div><p class="note">Cada loja usa seu próprio horário de corte. Sem base comparável, a variação fica em branco.</p>'
+}
+function predict(s,d){
+ const base=seq(56,i=>add(s.t,-1-i)).filter(x=>dow(x)===dow(d)&&total(s,x));
+ if(base.length<3)return {d,n:base.length};
+ const vals=base.map(x=>total(s,x).fat),m=s.us.map(u=>median(base.map(x=>+record(s,x,u).faturamento)));
+ return {d,n:base.length,lo:Math.min(...vals),hi:Math.max(...vals),normal:sum(m),plan:sum(m.map((v,i)=>v*Math.max(0,1+sum(matching(d,s.us[i]).map(e=>e.p))/100)))}
+}
+function forecast(s){
+ const a=seq(+$('horizon').value,i=>predict(s,add(s.t,i+1))),ok=a.filter(t=>t.n>=3);
+ $('outlook').innerHTML='<div class="value forecast">'+money(ok.length?sum(ok.map(t=>t.plan)):null)+'</div><p>Cenário com eventos · '+ok.length+' de '+a.length+' dias estimados · Base sem ajustes '+money(ok.length?sum(ok.map(t=>t.normal)):null)+'</p>'+table(['Data','Base','Com eventos','Faixa histórica','Amostra','Evento'],a.map(t=>row([short(t.d),money(t.normal),'<span class="forecast">'+money(t.plan)+'</span>',t.n>=3?money(t.lo)+' a '+money(t.hi):'Base insuficiente',t.n,eventNames(t.d,s.op)||'—'])))
+}
+async function products(s){
+ const box=$('products');
+ try{
+  if(s.dates.some(d=>!total(s,d)))throw Error('Há dias sem base. Selecione um intervalo completo para comparar os produtos.');
+  const b=(await rpc(s,s.a,s.b,{p_detalhes:true})).unidades[s.op];
+  if(Math.abs(+b.fat-sum(s.dates.map(d=>total(s,d).fat)))>.005)throw Error('O resumo mudou durante a leitura. Atualize a consulta.');
+  if(state!==s)return;
+  box.innerHTML=table(['Produto','Quantidade','Vendas'],b.produtos.sort((a,b)=>b[2]-a[2]).slice(0,20).map(p=>row([esc(p[0]),num(+p[1]),money(+p[2])])))+'<small>Até 20 produtos por faturamento no período.</small>'
+ }catch(e){if(state===s)box.textContent=e.message}
+}
+// Keep only half-hour aggregates in memory. Check both row count and revenue per store.
+const cache=new Map();
+async function loadDay(s,d){
+ if(!total(s,d))return null;
+ const bucket=new Map(s.us.map(u=>['vila_'+u,{n:0,v:Array(48).fill(0)}]));
+ const expected=sum(s.us.map(u=>+record(s,d,u).linhas));
+ const id=[s.op,d,...s.us.map(u=>JSON.stringify(record(s,d,u)))].join('|');
+ if(cache.has(id)&&Date.now()-cache.get(id).at<840000)return cache.get(id).v;
+ let offset=0;
+ while(offset<expected){
+  const args=[['select','hora,operacao,valor_total'],['data','eq.'+d],['order','operacao.asc,hora.asc,id.asc'],['limit',1000],['offset',offset]];
+  if(s.op!=='ambas')args.push(['operacao','eq.vila_'+s.op]);
+  const rows=await get(s,'vendas_teknisa',args);
+  if(!rows.length)return null;
+  for(const r of rows){
+   const b=bucket.get(r.operacao);
+   if(!b||!/^([01]\d|2[0-3]):[0-5]\d/.test(r.hora)||r.valor_total==null||!Number.isFinite(+r.valor_total))return null;
+   const i=2*Number(r.hora.slice(0,2))+Math.floor(Number(r.hora.slice(3,5))/30);
+   b.n++;b.v[i]+=Math.round(+r.valor_total*100)
+  }
+  offset+=rows.length
+ }
+ for(const u of s.us){const b=bucket.get('vila_'+u),r=record(s,d,u);if(b.n!==+r.linhas||sum(b.v)!==Math.round(+r.faturamento*100))return null}
+ const v=seq(48,i=>sum([...bucket.values()].map(b=>b.v[i]))/100);
+ if(cache.size>100)cache.clear();cache.set(id,{at:Date.now(),v});return v
+}
+async function heat(s){
+ const queue=s.dates.slice().reverse();let done=0;
+ async function worker(){while(queue.length&&state===s){
+  const d=queue.shift();let v=null;
+  try{v=await loadDay(s,d)}catch{if(!s.signal.aborted)try{v=await loadDay(s,d)}catch{}}
+  if(state!==s)return;if(v)s.slots.set(d,v);
+  $('peak').textContent='Conferindo horários · '+(++done)+' de '+s.dates.length+' dias'
+ }}
+ await Promise.all([worker(),worker(),worker()]);if(state!==s)return;
+ const ds=s.dates.filter(d=>s.slots.has(d)).reverse();
+ $('day').innerHTML=ds.map(d=>'<option value="'+d+'">'+short(d)+'/'+d.slice(0,4)+'</option>').join('');
+ if(ds.includes(s.preferredDay))$('day').value=s.preferredDay;
+ drawMap(s);drawSlots(s)
+}
+function drawMap(s){
+ const step=+$('step').value,groups=seq(7,k=>[...s.slots].filter(([d])=>dow(d)===k).map(([,v])=>v));
+ const missing=s.dates.filter(d=>!s.slots.has(d));
+ const note=missing.length?'<p class="warn">Fora do mapa por falta de dados, falha de consulta ou divergência na conferência · '+missing.map(br).join(', ')+'</p>':'';
+ if(!s.slots.size){$('peak').innerHTML=note;$('map').innerHTML='';return}
+ const bins=seq(48/step,j=>({i:j*step,v:groups.map(g=>g.length?sum(g.map(v=>sum(v.slice(j*step,j*step+step))))/g.length:null)}));
+ const active=bins.filter(b=>b.v.some(x=>x!=null&&x!==0)),peak=Math.max(0,...bins.flatMap(b=>b.v)),best=bins.find(b=>b.v.includes(peak));
+ $('peak').innerHTML=(peak>0?'<div class="big">Maior média · '+weekdays[best.v.indexOf(peak)]+' das '+time(best.i)+' às '+time(best.i+step)+' · '+money(peak)+'</div>':'')+'<p>'+s.slots.size+' dias conferidos com o resumo diário. Médias com poucos dias podem variar bastante.</p>'+note;
+ const cell=x=>{if(x==null)return '<td>—</td>';const f=peak?Math.sqrt(Math.max(0,x)/peak):0,c=[32+86*f,50+181*f,57+128*f].map(Math.round);
+ return '<td title="'+money(x)+'" style="background:rgb('+c.join(',')+');color:'+(f>.44?'#091e19':'#f4fafa')+'">'+num(Math.round(x))+'</td>'};
+ const visible=active.length?bins.filter(b=>b.i>=active[0].i&&b.i<=active.at(-1).i):bins;
+ $('map').innerHTML=table(['Início',...groups.map((g,i)=>weekdays[i]+' ('+g.length+')')],visible.map(b=>'<tr><td>'+time(b.i)+'</td>'+b.v.map(cell).join('')+'</tr>'),'heat')
+}
+function drawSlots(s){
+ const v=s.slots.get($('day').value),cap=+$('capacity').value;
+ if(!v){$('slots').textContent='Sem dia disponível.';return}
+ const first=v.findIndex(x=>x!==0),last=v.reduce((n,x,i)=>x!==0?i:n,-1),max=Math.max(1,...v);
+ $('slots').innerHTML=table(['Faixa','Vendas','Movimento',...(cap>0?['Pessoas simuladas']:[])],v.map((x,i)=>first>=0&&(i<first||i>last)?'':row([time(i)+' – '+time(i+1),money(x),'<div class="bars">'+(x>0?'<div class="bar" style="width:'+100*x/max+'%"></div>':'')+'</div>',...(cap>0?[Math.max(0,Math.ceil(Math.round(x*100)/Math.max(1,Math.round(cap*100))))]:[]) ])))
+}
+function preset(){
+ const y=add(today(),-1),p=$('period').value;
+ $('start').max=$('end').max=y;
+ if(p!=='custom'){$('end').value=y;$('start').value=p==='month'?y.slice(0,7)+'-01':add(y,1-Number(p))}
+}
+async function load(){
+ preset();const t=today(),a=$('start').value,b=$('end').value,n=days(a,b),op=$('op').value;
+ controller?.abort();controller=new AbortController();state=null;$('results').hidden=true;
+ if(!(n>=1&&n<=31&&b<t)){$('status').textContent='Escolha de 1 a 31 dias, até ontem.';return}
+ const s={t,a,b,op,us:units(op),shift:Math.ceil(n/7)*7,dates:seq(n,i=>add(a,i)),by:new Map(),slots:new Map(),signal:controller.signal,preferredDay:$('day').value};
+ $('status').textContent='Consultando vendas da Teknisa…';last=Date.now();
+ try{
+  const ranges=[[add(t,-56),t]];const from=add(a,-s.shift);
+  if(from<ranges[0][0])ranges.push([from,b<ranges[0][0]?b:add(ranges[0][0],-1)]);
+  for(const [start,end] of ranges){
+   const rows=await get(s,'painel_resumos_diarios',[['select','data,operacao,faturamento,vendas,linhas,hora_maxima'],...bounds(start,end),['order','data.asc']]);
+   for(const r of rows)s.by.set(r.data+'|'+r.operacao,r)
+  }
+  if(s.signal.aborted)return;state=s;
+  for(const id of ['live','products','peak'])$(id).textContent='Consultando…';
+  for(const id of ['map','slots','day'])$(id).innerHTML='';
+  historyView(s);forecast(s);$('results').hidden=false;
+  $('status').textContent='Resumo consultado em '+br(t)+' às '+clock()+' · Brasília. O horário da última venda aparece por loja.';
+  await Promise.all([live(s),products(s),heat(s)])
+ }catch(e){if(!s.signal.aborted){state=null;$('results').hidden=true;$('status').textContent='Não foi possível concluir a consulta. Tente Atualizar. '+e.message}}
+}
+$('filters').onsubmit=e=>{e.preventDefault();load()};$('period').onchange=()=>{preset();if($('period').value!=='custom')load()};$('op').onchange=load;
+for(const id of ['start','end'])$(id).onchange=()=>{$('period').value='custom';$('status').textContent='Clique em Atualizar para consultar o novo intervalo.';$('results').hidden=true;controller?.abort();state=null};
+$('step').onchange=()=>state&&drawMap(state);$('day').onchange=$('capacity').oninput=()=>state&&drawSlots(state);$('horizon').onchange=()=>state&&forecast(state);$('print').onclick=()=>window.print();
+function refresh(){if(!document.hidden&&(Date.now()-last>=900000||(state&&today()!==state.t)))load()}
+setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);
+$('eventDate').value=add(today(),1);renderEvents();load();
+</script></body></html>
