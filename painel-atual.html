@@ -2218,7 +2218,7 @@ function selectedMonth(){
 function valid(r,month){
  if(!r||r.operation!=='Vila Fit / Vila Gourmet'||r.competence!==month||month>monthNow())return false;
  var n=Number(r.cmv_percent),time=Date.parse(r.captured_at);
- return r.cmv_percent!==null&&r.cmv_percent!==''&&Number.isFinite(n)&&n>=0&&n<=100&&Number.isFinite(time)&&time<=Date.now()+60000;
+ return r.cmv_percent!==null&&r.cmv_percent!==''&&Number.isFinite(n)&&n>=0&&Number.isFinite(time)&&time<=Date.now()+60000;
 }
 function monthLabel(month){return new Date(month+'T12:00:00Z').toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',month:'long',year:'numeric'});}
 function clear(message){value.textContent='—';value.style.color='';note.textContent=message;}
