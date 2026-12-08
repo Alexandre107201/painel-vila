@@ -33,8 +33,8 @@ def validated_percent(percent, costs_text, revenue_text):
     if not re.fullmatch(r'\d{1,3}(?:[.,]\d{1,6})?\s*%', text):
         raise ValueError('Percentual Hands nao reconhecido: ' + repr(text[:40]))
     value = Decimal(text.removesuffix('%').strip().replace(',', '.'))
-    if not 0 <= value <= 100:
-        raise ValueError('Percentual fora de 0 a 100')
+    if not 0 <= value <= Decimal('999.99'):
+        raise ValueError('Percentual fora da capacidade atual do banco (0 a 999,99)')
     return format(value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP), 'f').replace('.', ',') + '%'
 
 
@@ -94,6 +94,21 @@ def snapshot(page, expected, tab_name):
         # Competencia, operacao, linhas e cabecalhos ja foram conferidos.
         return dict(operation=OPERATION, competence=expected, cmv_percent=0.0,
                     merchandise_cost=0.0, sales_revenue=0.0)
+    # CMV acima de 100% pode ser contabilmente valido. Preservar a
+    # verificacao independente de custo/receita e todas as validacoes
+    # de operacao, competencia, tabela e estabilidade acima.
+    reported = Decimal(pct.removesuffix('%').replace(',', '.'))
+    if reported > 100:
+        cost_value = Decimal(str(number_br(costs[indexes[1]])))
+        revenue_value = Decimal(str(number_br(revenue[indexes[1]])))
+        if not cost_value.is_finite() or not revenue_value.is_finite() or cost_value < 0 or revenue_value <= 0:
+            raise ValueError('CMV elevado sem custos e receita validos')
+        calculated = cost_value * 100 / revenue_value
+        if abs(calculated - reported) > Decimal('0.02'):
+            raise ValueError('CMV elevado diverge da razao custo/receita')
+        return dict(operation=OPERATION, competence=expected,
+                    cmv_percent=float(reported), merchandise_cost=float(cost_value),
+                    sales_revenue=float(revenue_value))
     return validate(dict(operation=OPERATION, month=expected, percent=pct,
                          costs=costs[indexes[1]], revenue=revenue[indexes[1]]), expected)
 
