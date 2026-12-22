@@ -432,7 +432,7 @@
 <form hidden id="vfLogin"><label>E-mail de gestão<input id="vfEmail" type="email" required autocomplete="username"></label><label>Senha<input id="vfPass" required type="password" autocomplete="current-password"></label><button type="submit">Acessar custos</button></form>
 <div hidden id="vfContent">
 <div id="vfCards"></div>
-<div class="vfBar" id="vfTabs"><button data-t="0">Preços</button><button data-t="1">Compras</button><button data-t="2">Notas fiscais</button><button data-t="3">Itens das notas</button><span id="vfCount" aria-live="polite"></span></div>
+<div class="vfBar" id="vfTabs"><button data-t="0">Preços Teknisa</button><button data-t="4">Por fornecedor</button><button data-t="1">Compras</button><button data-t="2">Notas fiscais</button><button data-t="3">Itens das notas</button><span id="vfCount" aria-live="polite"></span></div>
 <div class="vfBar"><input type="search" id="vfQuery" placeholder="Produto, código, nota ou fornecedor" aria-label="Buscar nos registros"><select id="vfFilter" aria-label="Filtrar registros"></select><button type="button" id="vfReset">Limpar</button><button type="button" id="vfExport">Exportar CSV</button></div>
 <p id="vfHelp"></p><div id="vfTable" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
 <div class="vfBar"><button id="vfPrevious">Anterior</button><span id="vfPage"></span><button id="vfNext">Próxima</button></div>
@@ -1116,13 +1116,15 @@ const size=60,headers=[
 ['Produto','Medida','Último preço','Média ponderada','Última entrada','Variação¹','Compras','Código','Conferência'],
 ['Produto','Entrada','Medida','Preço base','Qtd. base','Total','UM original','Qtd. original','Código','Critério','Conferência'],
 ['NF-e','Fornecedor','Situação','Emissão','Entrada','Valor fiscal','Operação','Detalhe','Chave de acesso','Natureza'],
-['Produto','NF-e','Fornecedor','Emissão','Situação','Medida','Preço base','Qtd. base','Qtd. NF','UM','Total líquido','Fonte','Conferência','Código','Chave de acesso']
+['Produto','NF-e','Fornecedor','Emissão','Situação','Medida','Preço base','Qtd. base','Qtd. NF','UM','Total líquido','Fonte','Conferência','Código','Chave de acesso'],
+['Produto do fornecedor','UM da NF','Último preço','Emissão','Situação¹','Último aprovado','Emissão da aprovada','Variação','Fornecedor','Notas','Cód. fornecedor']
 ];
 const help=[
 'Último preço e média por código e medida da Teknisa. ¹ Variação em relação à data de compra anterior. Selecione um produto para ver o histórico. Confira unidades e embalagens antes de usar na ficha técnica.',
 'Entradas do relatório de compras. Este relatório não informa a aprovação de cada nota. As quantidades na medida base consideram o fator de conversão registrado.',
 'Uma linha por chave. A data de emissão pode ser anterior à entrada. Selecione o número para ver os itens disponíveis. O valor fiscal pode incluir encargos.',
-'Preços de referência sem rateio fiscal. XMLs sem entrada são provisórios. O detalhamento documenta as compras e não é somado ao histórico. Confira devoluções, brindes e materiais antes de usar nas receitas.'
+'Preços de referência sem rateio fiscal. XMLs sem entrada são provisórios. O detalhamento documenta as compras e não é somado ao histórico. Confira devoluções, brindes e materiais antes de usar nas receitas.',
+'Preço por unidade faturada, mantendo a caixa ou o pacote quando for a unidade da NF. Agrupado por fornecedor, código, descrição e medida. ¹ Situação da nota de maior número na última data. Média por data ponderada pelas quantidades. Variação sobre a emissão anterior. Selecione o produto para consultar todas as ocorrências.'
 ];
 function clean(){
  generation++;controller?.abort();clearTimeout(sessionTimer);views=[];filtered=[];pin=null;
@@ -1145,15 +1147,35 @@ function prepare(C,N,I){
  moneyData.sort((a,b)=>a.data[0].localeCompare(b.data[0],'pt-BR'));
  for(let r of I){if(!sources.has(r.chave))sources.set(r.chave,new Set());sources.get(r.chave).add(r.fonte)}
  N.sort((a,b)=>b.emissao.localeCompare(a.emissao));
+ const supplierGroups=new Map(), xmlPrices=[];
+ const ref=(r,d)=>JSON.stringify([d.emitente,r.codigo,norm(r.produto).trim(),r.um]);
+ for(let r of I){
+   const d=byKey.get(r.chave);
+   if(!d||r.fonte!=='XML'||!['Venda do fornecedor','Venda com bonificação'].includes(d.classe)||!r.qtd||r.valor<=r.desconto||/^(5910|6910|5911|6911|5908|6908)$/.test(r.cfop))continue;
+   const group=ref(r,d);
+   if(!supplierGroups.has(group))supplierGroups.set(group,[]);
+   let cost=(r.valor-r.desconto)/r.qtd;
+   if(r.um==='KG'&&r.unitario>0&&!r.desconto)cost=r.unitario;
+   supplierGroups.get(group).push({d,r,cost});
+ }
+ for(let [id,items] of supplierGroups){
+   items.sort((a,b)=>b.d.emissao.localeCompare(a.d.emissao)||b.d.numero.localeCompare(a.d.numero));
+   let last=items[0],ok=items.filter(x=>status(x.d)==='Aprovada'),label=status(last.d);
+   const byDay=a=>{if(!a.length)return null;let same=a.filter(x=>x.d.emissao===a[0].d.emissao);return same.reduce((s,x)=>s+x.cost*x.r.qtd,0)/same.reduce((s,x)=>s+x.r.qtd,0)};
+   let previous=items.filter(x=>x.d.emissao<last.d.emissao),current=byDay(items),before=byDay(previous);
+   const delta=before>0?(current/before-1)*100:null;
+   xmlPrices.push({pin:id,filter:label,day:last.d.emissao,data:[last.r.produto,last.r.um,money(current),br(last.d.emissao),label,money(byDay(ok)),br(ok[0]?.d.emissao),delta==null?'—':(delta>0?'+':'')+delta.toFixed(1).replace('.',',')+'%',last.d.fornecedor,String(new Set(items.map(x=>x.d.chave)).size),last.r.codigo]});
+ }
+ xmlPrices.sort((a,b)=>b.day.localeCompare(a.day)||a.data[0].localeCompare(b.data[0],'pt-BR'));
  const viewItems=I.filter(i=>byKey.has(i.chave)&&(!sources.get(i.chave).has('XML')||i.fonte==='XML')).map(i=>{
    let d=byKey.get(i.chave);let flag=[d.classe!=='Venda do fornecedor'?d.classe:'',i.alerta].filter(Boolean);
-   return {pin:i.chave,filter:status(d),day:d.emissao,data:[i.produto,d.numero,d.fornecedor,br(d.emissao),status(d),i.medida,money(i.preco),num(i.qtd_base),num(i.qtd),i.um,money(i.valor-i.desconto),i.fonte,[...new Set(flag)].join(' · ')||'—',i.codigo,d.chave]}
+   return {sku:i.fonte==='XML'?ref(i,d):null,pin:i.chave,filter:status(d),day:d.emissao,data:[i.produto,d.numero,d.fornecedor,br(d.emissao),status(d),i.medida,money(i.preco),num(i.qtd_base),num(i.qtd),i.um,money(i.valor-i.desconto),i.fonte,[...new Set(flag)].join(' · ')||'—',i.codigo,d.chave]}
  }).sort((a,b)=>b.day.localeCompare(a.day));
  views=[moneyData,C.map(c=>({pin:c.codigo+'|'+c.medida,filter:c.alerta?'Conferir':'Sem alerta',data:[c.produto,br(c.entrada),c.medida,money(c.preco),num(c.qtd_base),money(c.valor),c.um,num(c.qtd),c.codigo,c.criterio,c.alerta||'—']})),
- N.map(d=>({pin:d.chave,filter:status(d),data:[d.numero,d.fornecedor,status(d),br(d.emissao),br(d.entrada),money(d.valor),d.classe,sources.get(d.chave)?.has('XML')?'Itens do XML':sources.has(d.chave)?'Itens da entrada':'Só cabeçalho',d.chave,d.natureza]})),viewItems];
+ N.map(d=>({pin:d.chave,filter:status(d),data:[d.numero,d.fornecedor,status(d),br(d.emissao),br(d.entrada),money(d.valor),d.classe,sources.get(d.chave)?.has('XML')?'Itens do XML':sources.has(d.chave)?'Itens da entrada':'Só cabeçalho',d.chave,d.natureza]})),viewItems,xmlPrices];
  let days=[...C.map(c=>c.entrada),...N.map(d=>d.emissao)].sort();
- $('Range').textContent=br(days[0])+' a '+br(days.at(-1))+' · Última entrada no histórico em '+br(C[0]?.entrada)+' · Consulta de '+br(N[0]?.consultado);
- for(let [label,n] of [['Códigos de compra',new Set(C.map(c=>c.codigo)).size],['Notas fiscais',N.length],['Sem uso',N.filter(d=>d.uso==='Não Utilizada').length],['Notas com itens',sources.size]]){
+ $('Range').textContent=br(days[0])+' a '+br(days.at(-1))+' · Última entrada no histórico em '+br(C[0]?.entrada)+' · '+sources.size+' notas com itens de '+N.length;
+ for(let [label,n] of [['Códigos na Teknisa',new Set(C.map(c=>c.codigo)).size],['Notas fiscais',N.length],['Sem uso',N.filter(d=>d.uso==='Não Utilizada').length],['Referências por fornecedor',xmlPrices.length]]){
  let c=el('article');c.append(el('strong',num(n)),el('span',label));$('Cards').append(c)}
  $('Content').hidden=false;choose(0);
 }
@@ -1166,13 +1188,13 @@ function choose(i,specific=null){
 function filter(){
  if(!views.length)return;
  const words=norm($('Query').value).trim().split(/\s+/),f=$('Filter').value;
- filtered=views[tabId].filter(r=>(!pin||r.pin===pin)&&(!f||r.filter===f)&&words.every(w=>norm(r.data.join(' ')).includes(w)));page=0;draw()
+ filtered=views[tabId].filter(r=>(!pin||r.pin===pin||r.sku===pin)&&(!f||r.filter===f)&&words.every(w=>norm(r.data.join(' ')).includes(w)));page=0;draw()
 }
 function draw(){
  let th=el('tr');headers[tabId].forEach(x=>th.append(el('th',x)));head.replaceChildren(th);body.replaceChildren();
  for(const r of filtered.slice(page*size,page*size+size)){let tr=el('tr');r.data.forEach((v,i)=>{
  let t=el('td',v??'—');if(String(v).startsWith('R$'))t.className='numvf';
- if(i===0&&(tabId===0||tabId===2)){let a=el('button',v);a.type='button';a.onclick=()=>choose(tabId+1,r.pin);t.replaceChildren(a)}tr.append(t)
+ if(i===0&&(tabId===0||tabId===2||tabId===4)){let a=el('button',v);a.type='button';a.onclick=()=>choose(tabId===4?3:tabId+1,r.pin);t.replaceChildren(a)}tr.append(t)
  });body.append(tr)}
  if(!filtered.length){let tr=el('tr'),td=el('td',pin&&tabId===3?'Itens indisponíveis neste recorte. Limpe o filtro para voltar à lista.':'Nenhum registro encontrado.');td.colSpan=headers[tabId].length;tr.append(td);body.append(tr)}
  $('Table').scrollTop=0;$('Count').textContent=num(filtered.length)+' registros'+(pin?' · seleção ativa':'');
@@ -1181,7 +1203,7 @@ function draw(){
 $('Export').onclick=()=>{
  const safe=v=>{let s=String(v??'');if(/^\s*[=+@-]|^\d{10,}$|^0\d+/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
  const csv=[headers[tabId],...filtered.map(r=>r.data)].map(row=>row.map(safe).join(';')).join('\r\n');
- let a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Vila_Fit_'+['Precos','Compras','Notas','Itens'][tabId]+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ let a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Vila_Fit_'+['Precos','Compras','Notas','Itens','Por_fornecedor'][tabId]+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 };
 $('Previous').onclick=()=>{if(page){page--;draw()}};$('Next').onclick=()=>{if((page+1)*size<filtered.length){page++;draw()}};
 $('Query').oninput=filter;$('Filter').onchange=filter;$('Reset').onclick=()=>choose(tabId);
