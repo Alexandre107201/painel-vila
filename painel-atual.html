@@ -1115,16 +1115,16 @@ let controller,generation=0,sessionTimer,views=[],tabId=0,page=0,filtered=[],pin
 const size=60,headers=[
 ['Produto','Medida','Último preço','Média ponderada','Última entrada','Variação¹','Compras','Código','Conferência'],
 ['Produto','Entrada','Medida','Preço base','Qtd. base','Total','UM original','Qtd. original','Código','Critério','Conferência'],
-['NF-e','Fornecedor','Situação','Emissão','Entrada','Valor fiscal','Operação','Detalhe','Chave de acesso','Natureza'],
-['Produto','NF-e','Fornecedor','Emissão','Situação','Medida','Preço base','Qtd. base','Qtd. NF','UM','Total líquido','Fonte','Conferência','Código','Chave de acesso'],
-['Produto do fornecedor','UM da NF','Último preço','Emissão','Situação¹','Último aprovado','Emissão da aprovada','Variação','Fornecedor','Notas','Cód. fornecedor']
+['NF-e','Fornecedor','Situação','Emissão','Entrada','Valor fiscal','Diferença','Operação','Detalhe','Chave de acesso','Natureza'],
+['Produto','NF-e','Fornecedor','Emissão','Situação','Medida','Preço base','Qtd. base','Qtd. NF','UM','Total líquido','Diferença da NF','Fiscal por UM da NF¹','Fonte','Conferência','Código','Chave de acesso'],
+['Produto do fornecedor','UM da NF','Preço do item','Conferência da NF','Emissão','Situação¹','Último aprovado','Emissão da aprovada','Variação','Fornecedor','Notas','Cód. fornecedor']
 ];
 const help=[
 'Último preço e média por código e medida da Teknisa. ¹ Variação em relação à data de compra anterior. Selecione um produto para ver o histórico. Confira unidades e embalagens antes de usar na ficha técnica.',
 'Entradas do relatório de compras. Este relatório não informa a aprovação de cada nota. As quantidades na medida base consideram o fator de conversão registrado.',
-'Uma linha por chave. A data de emissão pode ser anterior à entrada. Selecione o número para ver os itens disponíveis. O valor fiscal pode incluir encargos.',
-'Preços de referência sem rateio fiscal. XMLs sem entrada são provisórios. O detalhamento documenta as compras e não é somado ao histórico. Confira devoluções, brindes e materiais antes de usar nas receitas.',
-'Preço por unidade faturada, mantendo a caixa ou o pacote quando for a unidade da NF. Agrupado por fornecedor, código, descrição e medida. ¹ Situação da nota de maior número na última data. Média por data ponderada pelas quantidades. Variação sobre a emissão anterior. Selecione o produto para consultar todas as ocorrências.'
+'Uma linha por chave. A data de emissão pode ser anterior à entrada. Selecione o número para ver os itens disponíveis. A diferença é o valor fiscal menos a soma dos itens líquidos do XML. Pode incluir encargos.',
+'Preços de referência sem rateio. ¹ Apenas quando há um único item no XML, dividimos o total fiscal pela quantidade faturada. XMLs sem entrada são provisórios. O detalhamento documenta as compras e não é somado ao histórico. Confira devoluções, brindes e materiais antes de usar nas receitas.',
+'Preço do item sem rateio de diferenças fiscais. Consulte a nota antes de usar na receita. Preço por unidade faturada, mantendo a caixa ou o pacote quando for a unidade da NF. Agrupado por fornecedor, código, descrição e medida. ¹ Situação da nota de maior número na última data. Média por data ponderada pelas quantidades. Variação sobre a emissão anterior. Selecione o produto para consultar todas as ocorrências.'
 ];
 function clean(){
  generation++;controller?.abort();clearTimeout(sessionTimer);views=[];filtered=[];pin=null;
@@ -1147,6 +1147,13 @@ function prepare(C,N,I){
  moneyData.sort((a,b)=>a.data[0].localeCompare(b.data[0],'pt-BR'));
  for(let r of I){if(!sources.has(r.chave))sources.set(r.chave,new Set());sources.get(r.chave).add(r.fonte)}
  N.sort((a,b)=>b.emissao.localeCompare(a.emissao));
+ const checkValues=new Map();
+ for(const r of I)if(r.fonte==='XML'){
+  const v=checkValues.get(r.chave)||{total:0,rows:0};v.total+=r.valor-r.desconto;v.rows++;checkValues.set(r.chave,v)
+ }
+ function balance(d){let v=checkValues.get(d.chave);return v==null?null:Math.round((d.valor-v.total)*100)/100}
+ function warnNF(d){let v=balance(d);return v==null?'Sem XML detalhado':v===0?'Sem diferença':'Revisar NF ('+money(v)+')'}
+ function one(d,i){return checkValues.get(d.chave)?.rows===1&&i.qtd>0&&i.fonte==='XML'?money(d.valor/i.qtd):'—'}
  const supplierGroups=new Map(), xmlPrices=[];
  const ref=(r,d)=>JSON.stringify([d.emitente,r.codigo,norm(r.produto).trim(),r.um]);
  for(let r of I){
@@ -1164,15 +1171,15 @@ function prepare(C,N,I){
    const byDay=a=>{if(!a.length)return null;let same=a.filter(x=>x.d.emissao===a[0].d.emissao);return same.reduce((s,x)=>s+x.cost*x.r.qtd,0)/same.reduce((s,x)=>s+x.r.qtd,0)};
    let previous=items.filter(x=>x.d.emissao<last.d.emissao),current=byDay(items),before=byDay(previous);
    const delta=before>0?(current/before-1)*100:null;
-   xmlPrices.push({pin:id,filter:label,day:last.d.emissao,data:[last.r.produto,last.r.um,money(current),br(last.d.emissao),label,money(byDay(ok)),br(ok[0]?.d.emissao),delta==null?'—':(delta>0?'+':'')+delta.toFixed(1).replace('.',',')+'%',last.d.fornecedor,String(new Set(items.map(x=>x.d.chave)).size),last.r.codigo]});
+   xmlPrices.push({pin:id,filter:label,day:last.d.emissao,data:[last.r.produto,last.r.um,money(current),warnNF(last.d),br(last.d.emissao),label,money(byDay(ok)),br(ok[0]?.d.emissao),delta==null?'—':(delta>0?'+':'')+delta.toFixed(1).replace('.',',')+'%',last.d.fornecedor,String(new Set(items.map(x=>x.d.chave)).size),last.r.codigo]});
  }
  xmlPrices.sort((a,b)=>b.day.localeCompare(a.day)||a.data[0].localeCompare(b.data[0],'pt-BR'));
  const viewItems=I.filter(i=>byKey.has(i.chave)&&(!sources.get(i.chave).has('XML')||i.fonte==='XML')).map(i=>{
    let d=byKey.get(i.chave);let flag=[d.classe!=='Venda do fornecedor'?d.classe:'',i.alerta].filter(Boolean);
-   return {sku:i.fonte==='XML'?ref(i,d):null,pin:i.chave,filter:status(d),day:d.emissao,data:[i.produto,d.numero,d.fornecedor,br(d.emissao),status(d),i.medida,money(i.preco),num(i.qtd_base),num(i.qtd),i.um,money(i.valor-i.desconto),i.fonte,[...new Set(flag)].join(' · ')||'—',i.codigo,d.chave]}
+   return {sku:i.fonte==='XML'?ref(i,d):null,pin:i.chave,filter:status(d),day:d.emissao,data:[i.produto,d.numero,d.fornecedor,br(d.emissao),status(d),i.medida,money(i.preco),num(i.qtd_base),num(i.qtd),i.um,money(i.valor-i.desconto),money(balance(d)),one(d,i),i.fonte,[...new Set(flag)].join(' · ')||'—',i.codigo,d.chave]}
  }).sort((a,b)=>b.day.localeCompare(a.day));
  views=[moneyData,C.map(c=>({pin:c.codigo+'|'+c.medida,filter:c.alerta?'Conferir':'Sem alerta',data:[c.produto,br(c.entrada),c.medida,money(c.preco),num(c.qtd_base),money(c.valor),c.um,num(c.qtd),c.codigo,c.criterio,c.alerta||'—']})),
- N.map(d=>({pin:d.chave,filter:status(d),data:[d.numero,d.fornecedor,status(d),br(d.emissao),br(d.entrada),money(d.valor),d.classe,sources.get(d.chave)?.has('XML')?'Itens do XML':sources.has(d.chave)?'Itens da entrada':'Só cabeçalho',d.chave,d.natureza]})),viewItems,xmlPrices];
+ N.map(d=>({pin:d.chave,filter:status(d),data:[d.numero,d.fornecedor,status(d),br(d.emissao),br(d.entrada),money(d.valor),money(balance(d)),d.classe,sources.get(d.chave)?.has('XML')?'Itens do XML':sources.has(d.chave)?'Itens da entrada':'Só cabeçalho',d.chave,d.natureza]})),viewItems,xmlPrices];
  let days=[...C.map(c=>c.entrada),...N.map(d=>d.emissao)].sort();
  $('Range').textContent=br(days[0])+' a '+br(days.at(-1))+' · Última entrada no histórico em '+br(C[0]?.entrada)+' · '+sources.size+' notas com itens de '+N.length;
  for(let [label,n] of [['Códigos na Teknisa',new Set(C.map(c=>c.codigo)).size],['Notas fiscais',N.length],['Sem uso',N.filter(d=>d.uso==='Não Utilizada').length],['Referências por fornecedor',xmlPrices.length]]){
