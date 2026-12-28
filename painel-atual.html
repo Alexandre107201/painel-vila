@@ -409,6 +409,28 @@
 #vfPainel:has(#vfRecipeHost:not([hidden])) .vfBody{padding:0 8px 8px}
 #vfPainel #vfSwitch,#vfPainel #vfPdf{color:var(--fit);border-color:var(--fit)}
 @media(max-width:760px){#vfRecipeHost iframe{height:66dvh}#vfPainel:has(#vfRecipeHost:not([hidden])) .vfTop{padding:8px}#vfPainel:has(#vfRecipeHost:not([hidden])) .vfTop .vfBar{margin:0}#vfPainel .vfTop button{font-size:12px;padding:6px;min-height:34px}}
+#vfCompare .vfNums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#vfCompare article{background:var(--surface-2);padding:14px;border:1px solid var(--border);border-radius:10px;display:grid;gap:5px;font-size:13px;color:var(--text-2)}
+#vfCompare article b{font-size:clamp(16px,2vw,23px);color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#vfCompare article:nth-child(3) b,#vfCompare summary:hover,#vfPainel #vfCompareBtn{color:var(--fit)}
+#vfCompare details{border-bottom:1px solid var(--border);padding:10px 2px}
+#vfCompare summary{cursor:pointer;font-weight:600;line-height:1.55}
+#vfCompare label{font-size:13px}
+#vfCompare #vfStock label{display:grid;gap:6px;flex:1;min-width:140px}
+#vfCompare #vfStock input{width:100%}
+#vfCompare #vfStock .vfBar{align-items:end}
+#vfCompare #vfFind{flex:1;min-width:min(220px,100%)}
+#vfCompare #vfLedger{max-height:43vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:0 13px}
+#vfLedger summary>span{display:inline-grid;grid-template-columns:minmax(0,1fr) 130px 185px 165px;gap:12px;vertical-align:middle;width:calc(100% - 25px);align-items:center;font-variant-numeric:tabular-nums}
+#vfLedger summary b{font-size:13px;overflow-wrap:anywhere}
+#vfLedger small{display:block;font-size:12px;color:var(--text-2);font-weight:400}
+#vfLedger summary span>span:last-child{text-align:right}
+#vfLedger .vfItem{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;font-size:13px;overflow-wrap:anywhere}
+#vfLedger .vfItem b{white-space:nowrap}
+#vfCompare #vfSources{background:var(--fit-soft);border-left:3px solid var(--fit);padding:8px 12px}
+#vfCompare #vfData,#vfCompare #vfQty{font-size:13px;color:var(--text-2)}
+@media(max-width:850px){#vfCompare .vfNums{grid-template-columns:1fr 1fr}#vfLedger summary>span{grid-template-columns:1fr 1fr;gap:6px}#vfLedger summary span>span:nth-child(2){text-align:right}#vfCompare article{padding:9px}#vfCompare article b{font-size:16px}#vfPainel:has(#vfCompare:not([hidden])) .vfBody{padding:10px}}
+
 #vfPainel::backdrop{background:#070c11b8}
 #vfPainel *{box-sizing:border-box}#vfPainel [hidden]{display:none!important}
 #vfPainel .vfTop,#vfPainel .vfBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -440,10 +462,33 @@
 <div hidden id="vfRecipeHost"></div>
 <div hidden id="vfContent">
 <div id="vfCards"></div>
-<div class="vfBar" id="vfTabs"><button data-t="0">Preços Teknisa</button><button data-t="4">Por fornecedor</button><button data-t="1">Compras</button><button data-t="2">Notas fiscais</button><button data-t="3">Itens das notas</button><span id="vfCount" aria-live="polite"></span></div>
-<div class="vfBar"><input type="search" id="vfQuery" placeholder="Produto, código, nota ou fornecedor" aria-label="Buscar nos registros"><select id="vfFilter" aria-label="Filtrar registros"></select><button type="button" id="vfReset">Limpar</button><button type="button" id="vfExport">Exportar CSV</button></div>
+<div class="vfBar" id="vfTabs"><button data-t="0">Preços Teknisa</button><button data-t="4">Por fornecedor</button><button data-t="1">Compras</button><button data-t="2">Notas fiscais</button><button data-t="3">Itens das notas</button><button id="vfCompareBtn" type="button">CMV por notas</button><span id="vfCount" aria-live="polite"></span></div>
+<section hidden id="vfCompare" aria-label="Comparação do CMV das duas lojas">
+<div class="vfBar"><b>Vila Fit + Vila Gourmet</b><label> Mês de emissão <input id="vfMes" type="month"></label><button id="vfReload">Atualizar</button><span id="vfData"></span></div>
+<p role="status" id="vfMsg"></p>
+<div id="vfCalc" hidden>
+<div class="vfNums" id="vfIndicators" aria-live="polite"></div>
+<p id="vfSources"></p>
+<details id="vfStock"><summary>Estoques e ajustes do período</summary>
+<p id="vfDates"></p>
+<div class="vfBar"><label>Inicial (R$)<input inputmode="decimal" id="vfEi" placeholder="Não informado"></label>
+<label>Final (R$)<input inputmode="decimal" id="vfEf" placeholder="Não informado"></label>
+<label>Ajuste líquido (R$)<input inputmode="decimal" id="vfAdj" placeholder="0,00"></label>
+<label style="flex:2">Motivo do ajuste<input id="vfReason" maxlength="250" placeholder="Ex. devolução confirmada"></label>
+<button id="vfSave">Salvar mês</button></div>
+<p id="vfSaved" role="status"></p>
+</details>
+<p id="vfBreak"></p>
+<div class="vfBar"><strong>Conferência das notas</strong><select id="vfKind" aria-label="Grupo de notas"><option>Todas</option><option>Provisórias</option><option>Pendentes</option><option>Aprovadas</option><option>Revisar</option><option>Separadas</option><option>Incluídas</option></select><input id="vfFind" type="search" placeholder="Nota, fornecedor ou produto" aria-label="Filtrar notas e produtos"><span id="vfQty"></span></div>
+<div id="vfLedger" tabindex="0"></div>
+<details><summary>Como interpretar a comparação</summary>
+<p>Uma nota por chave, no mês da emissão. A entrada posterior substitui a provisória. A estimativa soma itens identificados pela descrição e pelo CFOP como alimentos e bebidas em notas aprovadas, pendentes ou ainda sem entrada. A classificação é preliminar. A diferença entre o valor fiscal e os itens líquidos fica sem rateio.</p>
+<p>Materiais, brindes, bonificações, combustível e estornos ficam separados. Confira itens sem classificação e devoluções antes de informar um ajuste. Use ajuste negativo para deduzir uma devolução confirmada. Se houver mercadoria em trânsito, confira também o corte do estoque.</p>
+<p>CMV estimado = (estoque inicial + compras consideradas + ajuste − estoque final) ÷ faturamento conjunto do Hands. Só compare períodos com a mesma cobertura. Os filtros afetam apenas a lista. Os dados salvos aqui não alteram o Hands, o estoque, as fichas nem a Teknisa.</p></details>
+</div></section>
+<div id="vfStandard"><div class="vfBar"><input type="search" id="vfQuery" placeholder="Produto, código, nota ou fornecedor" aria-label="Buscar nos registros"><select id="vfFilter" aria-label="Filtrar registros"></select><button type="button" id="vfReset">Limpar</button><button type="button" id="vfExport">Exportar CSV</button></div>
 <p id="vfHelp"></p><div id="vfTable" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
-<div class="vfBar"><button id="vfPrevious">Anterior</button><span id="vfPage"></span><button id="vfNext">Próxima</button></div>
+<div class="vfBar"><button id="vfPrevious">Anterior</button><span id="vfPage"></span><button id="vfNext">Próxima</button></div></div>
 </div></div></dialog>
       <button class="import-secondary" id="handsCmvRefresh" type="button">Atualizar CMV</button>
     </div>
@@ -1143,7 +1188,119 @@ function vfMode(useRecipes){
  $('Range').textContent=useRecipes?'Use seu acesso de gestão para consultar as fichas.':'Consulte os preços com seu acesso de gestão.';
  $('Switch').textContent=useRecipes?'Custos de compra':'Fichas técnicas';
 }
+
+// Conferência gerencial separada das fichas e do indicador principal.
+let cmv=null, revCmv=0, cmvDirty=false;
+const real=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const decBr=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const periodo=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).format(new Date());
+function vfResetCompare(){
+ cmv=null;revCmv++;cmvDirty=false;
+ $('Compare').hidden=true;$('Calc').hidden=true;$('Standard').hidden=false;$('Cards').hidden=false;
+ $('CompareBtn').setAttribute('aria-pressed','false');
+ for(const q of ['Ledger','Indicators','Break','Sources','Dates','Saved','Msg','Data','Qty'])$(q).replaceChildren();
+ for(const q of ['Ei','Ef','Adj','Reason','Find'])$(q).value='';
+ $('Kind').selectedIndex=0;$('Stock').open=false;
+}
+function vfHeaders(){return {apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+activeSession.access_token,'Content-Type':'application/json'}}
+function vfValues(){
+ const parse=s=>{
+  const x=$(s).value.trim();if(!x)return s==='Adj'?0:null;
+  if(!/^-?(?:\d{1,10}(?:,\d{1,2})?|\d{1,3}(?:\.\d{3}){1,3}(?:,\d{1,2})?|\d{1,10}\.\d{1,2})$/.test(x))return NaN;
+  const n=Number(x.includes(',')||/\.\d{3}$/.test(x)?x.replaceAll('.','').replace(',','.'):x);
+  return Math.abs(n)>9999999999||s!=='Adj'&&n<0?NaN:n
+ };
+ return {inicial:parse('Ei'),final:parse('Ef'),ajuste:parse('Adj'),motivo:$('Reason').value.trim()}
+}
+function vfNumbers(){
+ if(!cmv)return;
+ const {hands:h,notas:n}=cmv, v=vfValues(), sum=a=>a.reduce((x,t)=>x+Math.round(100*t.base),0)/100;
+ const a=sum(n.filter(x=>x.estado==='Aprovada')),p=sum(n.filter(x=>x.estado==='Pendente')),prov=n.filter(x=>x.estado==='Provisória'),s=sum(prov),total=sum(n);
+ const bad=[v.inicial,v.final,v.ajuste].some(Number.isNaN),missing=v.inicial==null||v.final==null;
+ const cost=bad||missing?null:Math.round((v.inicial+total+v.ajuste-v.final)*100)/100;
+ const pct=cost!=null&&cost>=0&&n.length&&h?.sales_revenue>0?100*cost/h.sales_revenue:null;
+ const diff=pct!=null&&h?.cmv_percent!=null?Math.round((pct-h.cmv_percent)*100)/100:null;
+ $('Indicators').replaceChildren();
+ for(const [k,e,t] of [
+ ['Hands · conjunto',h?.cmv_percent!=null?decBr(h.cmv_percent)+'%':'Sem leitura',h?'Vendas '+real(h.sales_revenue):'Sem faturamento'],
+ ['Compras consideradas',n.length?real(total):'Sem notas',prov.length+' provisória(s) · '+real(s)+' na base'],
+ ['CMV por notas · parcial',pct!=null?decBr(pct)+'%':bad?'Corrija os valores':!n.length?'Sem notas':missing?'Faltam estoques':cost<0?'Revisar saldo':'Faltam vendas',cost==null?'Informe os saldos abaixo':'Custo estimado '+real(cost)],
+ ['Diferença estimada',diff==null?'—':(diff>0?'+':'')+decBr(diff)+' p.p.','Notas menos Hands']
+ ]){
+ const card=el('article');card.append(el('span',k),el('b',e),el('span',t));$('Indicators').append(card)
+ }
+ $('Break').textContent='Aprovadas '+real(a)+'  ·  Pendentes '+real(p)+'  ·  Provisórias '+real(s)+'  ·  Ajuste '+(bad?'inválido':real(v.ajuste))+'  ·  '+n.filter(vfReview).length+' nota(s) para revisão.';
+}
+function vfReview(x){return x.tratamento==='Revisar'||(x.tratamento==='Incluída'&&x.pendencias>0)}
+function vfList(){
+ if(!cmv)return;
+ const q=norm($('Find').value.trim()),mode=$('Kind').value;
+ const checks={'Todas':()=>true,'Provisórias':x=>x.estado==='Provisória','Pendentes':x=>x.estado==='Pendente','Aprovadas':x=>x.estado==='Aprovada','Separadas':x=>x.tratamento==='Separada','Incluídas':x=>x.tratamento==='Incluída','Revisar':vfReview};
+ const rows=cmv.notas.filter(x=>checks[mode](x)&&(!q||norm([x.numero,x.fornecedor,x.classe,...(x.detalhes||[]).map(y=>y[0])].join(' ')).includes(q)));
+ $('Qty').textContent=rows.length+' de '+cmv.notas.length+' notas';const dest=$('Ledger');dest.replaceChildren();
+ if(!rows.length)dest.append(el('p','Nenhuma nota neste filtro.'));
+ for(const x of rows){
+ const d=el('details'),title=el('summary'),line=el('span');
+ for(const [k,t] of [[x.fornecedor,'NF '+x.numero+' · Série '+x.serie+' · '+br(x.emissao)],[x.estado,x.classe],[x.tratamento+(x.tratamento==='Incluída'&&x.pendencias?' em parte':''),x.detalhes?x.detalhes.length+' itens':'Sem itens disponíveis'],[real(x.base)+' na base','Fiscal '+real(x.valor)]]){
+ const cell=el('span');cell.append(el('b',k),el('small',t));line.append(cell)
+ }
+ title.append(line);d.append(title);
+ d.ontoggle=()=>{
+ if(!d.open||d.children.length>1)return;
+ d.append(el('p',x.detalhes?'Diferença entre valor fiscal e itens líquidos sem rateio de '+real(x.diferenca)+'. '+(x.tratamento==='Incluída'?'Considerados apenas alimentos e bebidas.':'Nenhum item somado à estimativa.'):'Aguardando detalhamento da nota. Nenhum valor estimado.'));
+ for(const [prod,valor,grupo] of x.detalhes||[]){const row=el('div');row.className='vfItem';row.append(el('span',prod+' · '+grupo),el('b',real(valor)));d.append(row)}
+ };dest.append(d)
+ }
+ dest.scrollTop=0;
+}
+async function vfGetCompare(){
+ if(!activeSession||fichas)return;
+ if(cmvDirty&&!confirm('Descartar ajustes ainda não salvos?')){$('Mes').value=cmv.mes.slice(0,7);return}
+ const mes=$('Mes').value||periodo();
+ vfResetCompare();const token=revCmv;
+ $('Mes').max=periodo();$('Mes').value=mes;
+ $('Compare').hidden=false;$('Standard').hidden=true;$('Cards').hidden=true;
+ $('CompareBtn').setAttribute('aria-pressed','true');dialog.querySelectorAll('[data-t]').forEach(t=>t.setAttribute('aria-pressed','false'));
+ $('Count').textContent='';$('Msg').textContent='Conferindo as notas e a leitura do Hands…';
+ try{
+ const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/vf_cmv_notas',{method:'POST',cache:'no-store',signal:controller.signal,headers:vfHeaders(),body:JSON.stringify({p_mes:mes+'-01'})});
+ if(!r.ok)throw Error();
+ const a=await r.json();if(revCmv!==token)return;
+ if(a?.mes!==mes+'-01'||!Array.isArray(a.notas))throw Error();
+ cmv=a;$('Calc').hidden=false;$('Msg').textContent='';$('Save').disabled=false;
+ $('Data').textContent=br(a.mes)+' a '+br(a.fim);
+ const bi=a.bi;
+ const last=a.hands?.captured_at?new Date(a.hands.captured_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'indisponível';
+ $('Sources').textContent='Estimativa por emissão. Última consulta da base de notas em '+br(a.atualizacao)+'. Hands em '+last+'. '+(bi?'Último lote de 30 dias do BI em '+br(bi.fim)+' · '+bi.notas+' lançadas · '+bi.xml+' XMLs lidos · '+bi.faltas+' XMLs faltantes. ':'Sem recibo do BI. ')+'Os itens já disponíveis na base são reaproveitados. A cobertura de novas notas sem entrada ainda é parcial.';
+ const c=a.cenario,novoCorte=c&&c.corte!==a.fim;
+ $('Dates').textContent='Use os saldos conjuntos no início de '+br(a.mes)+' e no corte de '+br(a.fim)+'. Os saldos devem usar os mesmos critérios das compras.';
+ $('Ei').value=c?.inicial==null?'':decBr(c.inicial);$('Ef').value=novoCorte||c?.final==null?'':decBr(c.final);
+ $('Adj').value=c?decBr(c.ajuste):'';$('Reason').value=c?.motivo||'';
+ $('Saved').textContent=novoCorte?'Último saldo final em '+br(c.corte)+' ('+real(c.final)+'). Informe o saldo do novo corte e confira o ajuste antes de salvar.':c?'Saldos salvos para este período.':'Use os valores da contagem de estoque. Um campo vazio não será tratado como zero.';
+ $('Stock').open=!$('Ef').value||!$('Ei').value;
+ vfNumbers();vfList()
+ }catch(e){if(token===revCmv){$('Msg').textContent='Não foi possível ler este mês. Confira o acesso de gestão e tente atualizar.';$('Calc').hidden=true}}
+}
+$('Save').onclick=async()=>{
+ if(!cmv||!activeSession)return;
+ const v=vfValues(),token=revCmv;
+ if([v.inicial,v.final,v.ajuste].some(Number.isNaN)||v.inicial==null||v.final==null||v.ajuste!==0&&!v.motivo){$('Saved').textContent='Verifique os dois estoques e justifique qualquer ajuste.';return}
+ const record={mes:cmv.mes,corte:cmv.fim,...v};$('Save').disabled=true;
+ try{
+ const r=await fetch(SUPABASE_URL+'/rest/v1/vf_cmv_cenarios?on_conflict=mes',{method:'POST',cache:'no-store',signal:controller.signal,headers:{...vfHeaders(),Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(record)});
+ if(!r.ok)throw Error();const rows=await r.json();if(revCmv!==token)return;
+ if(rows.length!==1||Object.entries(record).some(([k,x])=>rows[0][k]!==x))throw Error();
+ cmv.cenario=record;cmvDirty=JSON.stringify(v)!==JSON.stringify(vfValues());
+ $('Saved').textContent=cmvDirty?'Há alterações ainda não salvas.':'Saldos e ajuste salvos na comparação. Hands preservado.'
+ }catch(e){if(revCmv===token)$('Saved').textContent='Gravação não confirmada. Confira os valores e tente de novo.'}
+ finally{if(revCmv===token)$('Save').disabled=false}
+};
+for(const key of ['Ei','Ef','Adj','Reason'])$(key).oninput=()=>{cmvDirty=true;$('Saved').textContent='Simulação ainda não salva.';vfNumbers()};
+$('Find').oninput=vfList;$('Kind').onchange=vfList;
+$('Mes').onchange=vfGetCompare;$('CompareBtn').onclick=vfGetCompare;$('Reload').onclick=vfGetCompare;
+
 function clearRecipes(){
+ vfResetCompare();
  activeSession=null;
  if(pdfHref)URL.revokeObjectURL(pdfHref);
  pdfHref=null;
@@ -1252,6 +1409,7 @@ function prepare(C,N,I){
  $('Content').hidden=false;choose(0);
 }
 function choose(i,specific=null){
+ if(cmvDirty&&!confirm('Descartar os ajustes ainda não salvos?'))return;vfResetCompare();
  tabId=i;pin=specific;$('Query').value='';$('Filter').replaceChildren(new Option('Todos',''));
  [...new Set(views[i].map(r=>r.filter))].sort().forEach(x=>$('Filter').add(new Option(x,x)));
  dialog.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.t===i)));
@@ -1304,6 +1462,7 @@ async function load(session){
   prepare(c,n,i);
   }
   activeSession=session;$('Switch').hidden=false;$('Error').textContent='';$('Sair').hidden=false;
+  if(!fichas&&location.hash==='#cmv-notas')vfGetCompare();
   sessionTimer=setTimeout(()=>{clean();$('Login').hidden=false;$('Error').textContent='Para continuar, entre novamente.'},Math.max(0,Math.min(900000,(session.expires_at||Date.now()/1000+900)*1000-Date.now())));
  }catch(e){if(mark!==generation)return;clean();$('Login').hidden=false;$('Error').textContent=e.message}
 }
@@ -1315,8 +1474,9 @@ $('Login').onsubmit=async e=>{
  }catch(e){if(mark===generation)$('Error').textContent=e.message}finally{submit.disabled=false}
 };
 $('Custos').onclick=()=>openVF(false);$('Close').onclick=()=>dialog.close();dialog.addEventListener('close',clean);
+if(window.location.hash==='#cmv-notas')openVF(false);
 if(window.location.hash==='#fichas-vila-fit')openVF(true);
-window.addEventListener('hashchange',()=>{if(window.location.hash==='#fichas-vila-fit')openVF(true)});
+window.addEventListener('hashchange',()=>{if(window.location.hash==='#cmv-notas')openVF(false);if(window.location.hash==='#fichas-vila-fit')openVF(true)});
 $('Sair').onclick=()=>load(null);window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close();clean()});
 })();
    function lerSessaoImportacao() {
