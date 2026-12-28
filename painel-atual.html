@@ -1241,13 +1241,13 @@ function vfList(){
  if(!rows.length)dest.append(el('p','Nenhuma nota neste filtro.'));
  for(const x of rows){
  const d=el('details'),title=el('summary'),line=el('span');
- for(const [k,t] of [[x.fornecedor,'NF '+x.numero+' · Série '+x.serie+' · '+br(x.emissao)],[x.estado,x.classe],[x.tratamento+(x.tratamento==='Incluída'&&x.pendencias?' em parte':''),x.detalhes?x.detalhes.length+' itens':'Sem itens disponíveis'],[real(x.base)+' na base','Fiscal '+real(x.valor)]]){
+ for(const [k,t] of [[x.fornecedor,'NF '+x.numero+' · Série '+x.serie+' · '+(x.emissao?br(x.emissao):'Dia a conferir')],[x.estado,x.classe],[x.tratamento+(x.tratamento==='Incluída'&&x.pendencias?' em parte':''),x.detalhes?x.detalhes.length+' itens':'Sem itens disponíveis'],[real(x.base)+' na base','Fiscal '+real(x.valor)]]){
  const cell=el('span');cell.append(el('b',k),el('small',t));line.append(cell)
  }
  title.append(line);d.append(title);
  d.ontoggle=()=>{
  if(!d.open||d.children.length>1)return;
- d.append(el('p',x.detalhes?'Diferença entre valor fiscal e itens líquidos sem rateio de '+real(x.diferenca)+'. '+(x.tratamento==='Incluída'?'Considerados apenas alimentos e bebidas.':'Nenhum item somado à estimativa.'):'Aguardando detalhamento da nota. Nenhum valor estimado.'));
+ d.append(el('p',x.detalhes?'Diferença entre valor fiscal e itens líquidos sem rateio de '+real(x.diferenca)+'. '+(x.tratamento==='Incluída'?'Considerados apenas alimentos e bebidas.':'Nenhum item somado à estimativa.'):'Aguardando itens ou lançamento. A chave indica o mês, mas não confirma a entrega, a situação fiscal nem o custo.'));
  for(const [prod,valor,grupo] of x.detalhes||[]){const row=el('div');row.className='vfItem';row.append(el('span',prod+' · '+grupo),el('b',real(valor)));d.append(row)}
  };dest.append(d)
  }
@@ -1267,11 +1267,12 @@ async function vfGetCompare(){
  if(!r.ok)throw Error();
  const a=await r.json();if(revCmv!==token)return;
  if(a?.mes!==mes+'-01'||!Array.isArray(a.notas))throw Error();
+ if(Array.isArray(a.pre))a.notas=[...a.pre,...a.notas];
  cmv=a;$('Calc').hidden=false;$('Msg').textContent='';$('Save').disabled=false;
  $('Data').textContent=br(a.mes)+' a '+br(a.fim);
  const bi=a.bi;
  const last=a.hands?.captured_at?new Date(a.hands.captured_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'indisponível';
- $('Sources').textContent='Estimativa por emissão. Última consulta da base de notas em '+br(a.atualizacao)+'. Hands em '+last+'. '+(bi?'Último lote de 30 dias do BI em '+br(bi.fim)+' · '+bi.notas+' lançadas · '+bi.xml+' XMLs lidos · '+bi.faltas+' XMLs faltantes. ':'Sem recibo do BI. ')+'Os itens já disponíveis na base são reaproveitados. A cobertura de novas notas sem entrada ainda é parcial.';
+ $('Sources').textContent='Estimativa por emissão. Última consulta da base de notas em '+br(a.atualizacao)+'. Hands em '+last+'. '+(bi?'Último lote de 30 dias do BI em '+br(bi.fim)+' · '+bi.notas+' lançadas · '+bi.xml+' XMLs lidos · '+bi.faltas+' XMLs faltantes. ':'Sem recibo do BI. ')+(a.pre_data?'Chaves conferidas em '+br(a.pre_data)+' · '+(a.pre?.length||0)+' sem correspondência. ':'Envio de chaves sem itens ainda não confirmado para o mês. ')+'Os itens já disponíveis na base são reaproveitados. A cobertura de novas notas sem entrada ainda é parcial.';
  const c=a.cenario,novoCorte=c&&c.corte!==a.fim;
  $('Dates').textContent='Use os saldos conjuntos no início de '+br(a.mes)+' e no corte de '+br(a.fim)+'. Os saldos devem usar os mesmos critérios das compras.';
  $('Ei').value=c?.inicial==null?'':decBr(c.inicial);$('Ef').value=novoCorte||c?.final==null?'':decBr(c.final);
