@@ -463,6 +463,10 @@ html[data-theme=light] #vfTrends .vfDown{color:#306d27}
  #vfRanking td:first-child button{width:132px}
  #vfTrends small{font-size:11px}
 }
+#vfTrends #vfMetricBar{gap:6px;margin:8px 0}
+#vfTrends #vfMetricBar button{font-weight:600}
+#vfMetricInfo{flex:1 1 380px;font-size:13px;line-height:1.4;color:var(--text-2);margin-left:3px}
+#vfTrends #vfCalcImpact{padding:10px 12px;border-radius:8px;background:var(--surface-2);color:var(--text);font-variant-numeric:tabular-nums}
 #vfTrends .vfWeight{color:var(--gourmet);font-weight:600}
 #vfTrends summary{cursor:pointer;color:var(--text);line-height:1.6}
 #vfOptions label{grid-template-columns:minmax(0,1fr)}
@@ -533,10 +537,15 @@ html[data-theme=light] #vfTrends .vfDown{color:#306d27}
 <p>CMV estimado = (estoque inicial + compras consideradas + ajuste − estoque final) ÷ faturamento conjunto do Hands. Só compare períodos com a mesma cobertura. Os filtros afetam apenas a lista. Os dados salvos aqui não alteram o Hands, o estoque, as fichas nem a Teknisa.</p></details>
 </div></section>
 <section id="vfTrends" hidden aria-label="Oscilações de preços">
+ <div id="vfMetricBar" class="vfBar" role="group" aria-label="Ordenar por">
+  <button type="button" id="vfByCost" aria-pressed="true">Impacto (R$)</button>
+  <button type="button" id="vfByRate" aria-pressed="false">Variação (%)</button>
+  <span id="vfMetricInfo">Impacto estimado = diferença de preço × quantidade do período mais recente da comparação.</span>
+ </div>
  <details id="vfExtra"><summary id="vfCaption">Filtros de comparação</summary><div class="vfBar" id="vfOptions">
   <label>Origem<select id="vfOrigin"><option value="nf">Itens das notas</option><option value="erp">Compras Teknisa</option></select></label>
   <label>Comparar por<select id="vfBucket"><option value="day">Dia</option><option value="week">Semana</option><option value="month">Mês</option><option value="bill">Nota fiscal</option></select></label>
-  <label>Ordenar por<select id="vfOrder"><option value="latest">Última oscilação (%)</option><option value="peak">Maior oscilação no período (%)</option></select></label>
+  <label>Comparação<select id="vfOrder"><option value="latest">Dois últimos períodos</option><option value="peak">Maior mudança no intervalo</option></select></label>
   <label>De<input type="date" id="vfFrom"></label><label>Até<input type="date" id="vfTo"></label>
   <label id="vfApproval">Notas<select id="vfScope"><option value="all">Em uso, inclusive pendentes</option><option value="ok">Só aprovadas</option></select></label>
  </div></details>
@@ -546,7 +555,7 @@ html[data-theme=light] #vfTrends .vfDown{color:#306d27}
  </div>
  <p id="vfSummary" role="status"></p>
  <div id="vfDetail" hidden></div>
- <div id="vfRanking" tabindex="0"><table><thead><tr><th>Produto e medida</th><th>Variação</th><th>Preço atual¹</th><th>Anterior</th><th>Curva</th><th>Diferença</th><th>Origem</th></tr></thead><tbody id="vfRows"></tbody></table></div>
+ <div id="vfRanking" tabindex="0"><table><thead><tr><th>Produto e medida</th><th id="vfFirstMetric">Impacto (R$)</th><th id="vfSecondMetric">Variação</th><th id="vfSelectedPrice">Preço atual¹</th><th>Anterior</th><th>Curva</th><th>Diferença por medida</th><th>Origem</th></tr></thead><tbody id="vfRows"></tbody></table></div>
  <div class="vfBar"><button id="vfBack">Anterior</button><span id="vfIndex"></span><button id="vfMore">Próxima</button></div>
  <p id="vfCriteria"></p>
 </section>
@@ -1492,7 +1501,7 @@ function prepare(C,N,I){
  $('Content').hidden=false;showTrend();
 }
 // Curvas de compra. Notas e entradas da Teknisa são séries independentes.
-let trendData=[],trendList=[],trendPage=0;
+let trendData=[],trendList=[],trendPage=0,trendByCost=true;
 const trendLimit=50;
 function buildTrendData(C,N,I){
  const docs=new Map(N.map(d=>[d.chave,d])),xml=new Set(I.filter(i=>i.fonte==='XML').map(i=>i.chave));
@@ -1529,7 +1538,18 @@ function trendDate(day,mode){
  if(mode!=='week')return day;
  const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);
 }
-function trendAggregate(items,mode,peak){
+// Impacto em centavos, comparando a mesma quantidade nos dois preços médios.
+// O primeiro período não tem referência. Evitar arredondar o preço antes da multiplicação.
+function trendImpact(total,qty,priorPrice){
+ const delta=total-priorPrice*qty;
+ const cents=Math.abs(delta)*100;
+ const tolerance=Number.EPSILON*100*(Math.abs(total)+Math.abs(priorPrice*qty))*4;
+ return (Math.sign(delta)*Math.round(cents+tolerance))||0;
+}
+function impactText(cents){
+ return cents==null?'—':(cents>0?'+':cents<0?'−':'')+real(Math.abs(cents)/100);
+}
+function trendAggregate(items,mode,peak,byCost=false){
  const groups=new Map();
  for(const r of items){
   if(!groups.has(r.key))groups.set(r.key,{...r,byPeriod:new Map()});
@@ -1548,12 +1568,14 @@ function trendAggregate(items,mode,peak){
    if(k){
     p.diff=p.price-points[k-1].price;
     p.pct=Math.round(p.diff/points[k-1].price*1e8)/1e6;
-    if(!best||Math.abs(p.pct)>=Math.abs(points[best].pct))best=k;
+    p.impact=trendImpact(p.value,p.qty,points[k-1].price);
+    p.score=Math.abs(byCost?p.impact:p.pct);
+    if(!best||p.score>=points[best].score)best=k;
    }
   }
   const idx=peak?best:points.length-1,cur=points[idx],prev=points[idx-1],pct=cur.pct;
   const direction=pct==null?'Sem comparação':pct>0?'Altas':pct<0?'Quedas':'Estáveis';
-  list.push({...g,points,idx,cur,prev,pct,direction,rank:pct==null?-1:Math.abs(pct),find:norm([g.name,g.source,g.code].join(' '))});
+  list.push({...g,points,idx,cur,prev,pct,direction,rank:cur.score??-1,find:norm([g.name,g.source,g.code].join(' '))});
  }
  return list.sort((a,b)=>b.rank-a.rank||b.cur.day.localeCompare(a.cur.day)||String(a.name).localeCompare(b.name,'pt-BR'));
 }
@@ -1585,12 +1607,20 @@ function trendDetail(g){
  const vals=g.points.map(p=>p.price);
  box.append(line,el('p','Mínimo '+money(Math.min(...vals))+' · Máximo '+money(Math.max(...vals))+' · '+g.points[0].label+' até '+g.points.at(-1).label),trendGraph(g,true),
   el('p','Cada ponto representa um período com compra. O ponto destacado corresponde à linha do ranking.'));
+ if(g.prev){
+  const info=el('p');info.id='vfCalcImpact';
+  info.textContent='Impacto estimado de '+g.cur.label+' em relação a '+g.prev.label+' · '+impactText(g.cur.impact)+
+   '. Para '+num(g.cur.qty)+' '+g.unit+', o total foi '+real(g.cur.value)+'. Ao preço anterior, seria '+real(g.prev.price*g.cur.qty)+'.'+
+   (g.cur.open||g.prev.open?' Há notas em análise.':'');
+  box.append(info);
+ }
  const div=el('div'),table=el('table'),tr=el('tr'),thead=el('thead'),tb=el('tbody');
- div.className='vfScroll';for(const h of ['Período','Preço / '+g.unit,'Variação','Quantidade','Total','Detalhamento'])tr.append(el('th',h));
+ div.className='vfScroll';for(const h of ['Período','Impacto estimado','Preço / '+g.unit,'Variação','Quantidade','Total','Detalhamento'])tr.append(el('th',h));
  thead.append(tr);table.append(thead,tb);div.append(table);box.append(div);
- for(const p of [...g.points].reverse()){
+ for(let j=g.points.length-1;j>=0;j--){
+  const p=g.points[j];
   const row=el('tr');if(p===g.cur)row.style.background='var(--gourmet-soft)';
-  trendCell(row,p.label);trendCell(row,money(p.price));trendCell(row,trendPct(p.pct),null,p.pct);
+  trendCell(row,p.label);trendCell(row,impactText(p.impact),p.open||g.points[j-1]?.open?'Em análise':'',p.impact);trendCell(row,money(p.price));trendCell(row,trendPct(p.pct),null,p.pct);
   trendCell(row,num(p.qty));trendCell(row,real(p.value));
   const td=trendCell(row,''),more=el('details');more.append(el('summary',p.lines.length+' item(ns)'+(p.open?' · em análise':'')));
   for(const r of p.lines)more.append(el('small',[br(r.day),r.bill?'NF '+r.bill:'Teknisa',r.state,num(r.qty)+' × '+money(r.value/r.qty),r.warning].filter(Boolean).join(' · ')));
@@ -1605,13 +1635,17 @@ function drawTrend(){
  for(const g of trendList.slice(offset,offset+trendLimit)){
   const tr=el('tr'),{cur,prev,pct}=g,btn=el('button',g.name);btn.onclick=()=>trendDetail(g);
   const title=trendCell(tr,'');title.append(btn,el('small',g.unit+' · '+g.code));
+  if(trendByCost)title.append(el('small',cur.label));
   if(trendWeight(g)){const flag=el('small','Peso variável · conferir kg');flag.className='vfWeight';title.append(flag)}
-  trendCell(tr,trendPct(pct),cur.open||prev?.open?'Em análise':!prev?'1 período':'',pct);
+  const cost=()=>trendCell(tr,impactText(cur.impact),num(cur.qty)+' '+g.unit,cur.impact);
+  if(cur.open||prev?.open)title.append(el('small','Nota em análise'));
+  const rate=()=>trendCell(tr,trendPct(pct),!prev?'1 período':'',pct);
+  if(trendByCost){cost();rate()}else{rate();cost()}
   trendCell(tr,money(cur.price),cur.label);trendCell(tr,money(prev?.price),prev?.label);
   trendCell(tr,'').append(trendGraph(g));trendCell(tr,cur.diff==null?'—':money(cur.diff),null,pct);
   trendCell(tr,g.source,g.origin==='erp'?g.warning:null);rows.append(tr);
  }
- if(!trendList.length){const tr=el('tr');trendCell(tr,'Nenhum produto neste filtro.').colSpan=7;rows.append(tr)}
+ if(!trendList.length){const tr=el('tr');trendCell(tr,'Nenhum produto neste filtro.').colSpan=8;rows.append(tr)}
  $('Ranking').scrollTop=0;$('Ranking').scrollLeft=0;
  $('Index').textContent=(trendPage+1)+' de '+Math.max(1,Math.ceil(trendList.length/trendLimit));$('Back').disabled=!trendPage;
  $('More').disabled=offset+trendLimit>=trendList.length;$('CsvTrend').disabled=!trendList.length;
@@ -1621,24 +1655,33 @@ function refreshTrend(){
  $('Approval').hidden=!nf;$('Bucket').querySelector('[value=bill]').disabled=!nf;
  if(!nf&&$('Bucket').value==='bill')$('Bucket').value='day';
  const mode=$('Bucket').value,from=$('From').value,to=$('To').value,words=norm($('Needle').value).trim().split(/\s+/),dir=$('Direction').value;
- $('Caption').textContent='Filtros · '+(nf?(approved?'Notas aprovadas':'Notas em uso'):'Teknisa')+' · '+({day:'Dia',week:'Semana',month:'Mês',bill:'Nota'})[mode]+' · '+(peak?'Maior oscilação':'Última oscilação')+(from||to?' · '+br(from)+' a '+br(to):'');
+ $('Caption').textContent='Filtros · '+(nf?(approved?'Notas aprovadas':'Notas em uso'):'Teknisa')+' · '+({day:'Dia',week:'Semana',month:'Mês',bill:'Nota'})[mode]+' · '+(peak?(trendByCost?'Maior impacto':'Maior oscilação'):'Dois últimos períodos')+(from||to?' · '+br(from)+' a '+br(to):'');
  const source=trendData.filter(r=>r.origin===origin&&(!nf||!approved||r.state==='Aprovada'));
  const days=source.map(r=>r.day).sort();
  const items=source.filter(r=>(!from||r.day>=from)&&(!to||r.day<=to));
- const all=trendAggregate(items,mode,peak).filter(g=>words.every(w=>g.find.includes(w)));
+ const all=trendAggregate(items,mode,peak,trendByCost).filter(g=>words.every(w=>g.find.includes(w)));
  trendList=all.filter(g=>!dir||g.direction===dir);trendPage=0;
  $('Count').textContent=trendList.length+' séries';
- $('Ranking').querySelector('th:nth-child(3)').textContent=peak?'Preço no salto¹':'Último preço¹';
+ $('SelectedPrice').textContent=peak?'Preço na mudança¹':'Último preço¹';
+ $('FirstMetric').textContent=trendByCost?'Impacto (R$)':'Variação';
+ $('SecondMetric').textContent=trendByCost?'Variação':'Impacto (R$)';
+ $('ByCost').setAttribute('aria-pressed',String(trendByCost));
+ $('ByRate').setAttribute('aria-pressed',String(!trendByCost));
  $('Summary').textContent=from&&to&&from>to?'A data inicial deve ser anterior ou igual à final.':
   (days.length?'Base de '+br(days[0])+' a '+br(days.at(-1))+'  ·  ':'')+
   ['Altas','Quedas','Estáveis','Sem comparação'].map(label=>all.filter(g=>g.direction===label).length+' '+label.toLowerCase()).join('  ·  ')+'. Selecione o produto para abrir a curva.';
- $('Criteria').textContent='¹ '+(peak?'Maior variação percentual absoluta entre períodos de compra consecutivos.':'Dois últimos períodos com compra de cada produto, por variação percentual absoluta.')+
+ $('Criteria').textContent='¹ '+(peak?'Maior mudança entre períodos consecutivos com compra.':'Dois últimos períodos com compra de cada produto.')+
+ ' Ordem pelo valor absoluto '+(trendByCost?'do impacto em reais.':'da variação percentual.')+
+ ' O sinal positivo indica custo adicional e o negativo indica redução de custo para a mesma quantidade. '+
  ' Preço médio ponderado pela quantidade. Períodos sem compra ficam de fora. '+
  (mode==='week'?'Semanas a partir de segunda-feira. ':mode==='bill'?'Notas do mesmo dia em ordem numérica. ':'')+
  (nf?'Por emissão, fornecedor, código, descrição e unidade faturada. Caixas com fator confirmado e descrição compatível aparecem em unidades. Valor líquido do item sem rateio fiscal. Estornos, devoluções e itens de bonificação identificados ficam fora. “Em análise” indica que ao menos uma nota da comparação ainda não foi aprovada.':'Por entrada, código e medida base. A Teknisa não informa a aprovação nessa lista.');
  drawTrend();
 }
+$('ByCost').onclick=()=>{trendByCost=true;refreshTrend()};
+$('ByRate').onclick=()=>{trendByCost=false;refreshTrend()};
 function clearTrend(){
+ trendByCost=true;
  $('Extra').open=window.innerWidth>700;
  for(const s of ['Origin','Bucket','Order','Scope','Direction'])$(s).selectedIndex=0;
  for(const s of ['From','To','Needle'])$(s).value='';
@@ -1655,9 +1698,9 @@ $('ClearTrend').onclick=()=>{clearTrend();refreshTrend()};
 $('Back').onclick=()=>{if(trendPage>0){trendPage--;drawTrend()}};
 $('More').onclick=()=>{if((trendPage+1)*trendLimit<trendList.length){trendPage++;drawTrend()}};
 $('CsvTrend').onclick=()=>{
- const lines=[['Produto','Medida','Origem','Código','Variação','Preço','Período','Preço anterior','Período anterior','Situação'],
- ...trendList.map(g=>[g.name,g.unit,g.source,g.code,trendPct(g.pct),money(g.cur.price),g.cur.label,money(g.prev?.price),g.prev?.label,g.cur.open||g.prev?.open?'Em análise':g.origin==='erp'?'Entrada':'Aprovada'])];
- const csv=lines.map(row=>row.map(v=>{let s=String(v??'');if(/^\s*[=+@-]|^0\d/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(';')).join('\r\n');
+ const lines=[['Produto','Medida','Origem','Código','Impacto estimado (R$)','Quantidade atual','Variação','Preço','Período','Preço anterior','Período anterior','Situação'],
+ ...trendList.map(g=>[g.name,g.unit,g.source,g.code,g.cur.impact==null?'':(g.cur.impact/100).toFixed(2).replace('.',','),num(g.cur.qty),trendPct(g.pct),money(g.cur.price),g.cur.label,money(g.prev?.price),g.prev?.label,g.cur.open||g.prev?.open?'Em análise':g.origin==='erp'?'Entrada':'Aprovada'])];
+ const csv=lines.map((row,i)=>row.map((v,j)=>{if(i>0&&j===4)return v;let s=String(v??'');if(/^\s*[=+@-]|^0\d/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(';')).join('\r\n');
  const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Oscilacoes_Vila.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 };
 
