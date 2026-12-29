@@ -434,6 +434,49 @@
 #vfCompare #vfData,#vfCompare #vfQty{font-size:13px;color:var(--text-2)}
 @media(max-width:850px){#vfCompare .vfNums{grid-template-columns:1fr 1fr}#vfLedger summary>span{grid-template-columns:1fr 1fr;gap:6px}#vfLedger summary span>span:nth-child(2){text-align:right}#vfCompare article{padding:9px}#vfCompare article b{font-size:16px}#vfPainel:has(#vfCompare:not([hidden])) .vfBody{padding:10px}}
 
+#vfOptions label{display:grid;gap:4px;flex:1 1 auto;color:var(--text-2);font-size:12px}
+#vfOptions :is(input,select){font-size:14px;width:100%}
+#vfNeedle{flex:1;min-width:min(260px,100%)!important}
+#vfTrends :is(#vfRanking,.vfScroll){border:1px solid var(--border);border-radius:10px;overflow:auto;max-height:51dvh}
+#vfTrends table{width:100%;text-align:right;border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+#vfTrends :is(td,th){padding:10px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--border-soft);color:var(--text)}
+#vfTrends th{font-size:12px;color:var(--text-2);background:var(--surface-2);position:sticky;top:0;z-index:1}
+#vfTrends tr>:first-child{text-align:left}
+#vfRanking tr:hover{background:var(--fit-soft)}
+#vfRanking td:first-child button{white-space:normal;overflow-wrap:anywhere;text-align:left;width:clamp(150px,24vw,320px);font-weight:600;background:none;color:inherit;padding:0;min-height:26px;border:none}
+#vfRanking td:first-child button:hover{color:var(--fit);text-decoration:underline}
+#vfRanking td:last-child{white-space:normal;min-width:160px;max-width:240px;font-size:12px}
+#vfTrends small{display:block;color:var(--text-2);font-size:12px;margin-top:4px}
+#vfTrends .vfUp{color:#ff9986;font-weight:bold}
+#vfTrends .vfDown{color:#93ce78;font-weight:bold}
+html[data-theme=light] #vfTrends .vfUp{color:#ad311d}
+html[data-theme=light] #vfTrends .vfDown{color:#306d27}
+#vfTrends #vfDetail{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--bg-2)}
+#vfTrends #vfDetail .vfScroll{max-height:28dvh}
+#vfDetail .vfBar{justify-content:space-between;margin-top:0}
+#vfDetail svg{display:block;width:100%;height:115px}
+#vfTrends #vfSummary{color:var(--text);font-weight:500}
+@media(max-width:640px){
+ #vfOptions label{min-width:0;flex:1 1 46%;max-width:100%}
+ #vfOptions label:nth-child(3),#vfOptions label:last-child{flex-basis:100%}
+ #vfTrends :is(td,th){padding:8px 6px;font-size:12px}
+ #vfRanking td:first-child button{width:132px}
+ #vfTrends small{font-size:11px}
+}
+#vfTrends .vfWeight{color:var(--gourmet);font-weight:600}
+#vfTrends summary{cursor:pointer;color:var(--text);line-height:1.6}
+#vfOptions label{grid-template-columns:minmax(0,1fr)}
+#vfTrends #vfExtra{margin:10px 0}
+@media(max-width:640px){
+ #vfPainel #vfTabs{flex-wrap:nowrap;overflow-x:auto}
+ #vfTabs button{flex-shrink:0}
+ #vfTrends #vfNeedle{min-width:100%!important}
+ #vfTrends #vfDirection{flex:1}
+ #vfTrends :is(button,select,input){font-size:12px;padding:7px}
+ #vfTrends #vfSummary{font-size:12px}
+ #vfRanking td:first-child{white-space:normal;min-width:136px}
+ #vfOptions label:first-child,#vfOptions label:nth-child(2){flex-basis:46%}
+}
 #vfPainel::backdrop{background:#070c11b8}
 #vfPainel *{box-sizing:border-box}#vfPainel [hidden]{display:none!important}
 #vfPainel .vfTop,#vfPainel .vfBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -465,7 +508,7 @@
 <div hidden id="vfRecipeHost"></div>
 <div hidden id="vfContent">
 <div id="vfCards"></div>
-<div class="vfBar" id="vfTabs"><button data-t="0">Preços Teknisa</button><button data-t="4">Por fornecedor</button><button data-t="1">Compras</button><button data-t="2">Notas fiscais</button><button data-t="3">Itens das notas</button><button id="vfCompareBtn" type="button">CMV por notas</button><span id="vfCount" aria-live="polite"></span></div>
+<div class="vfBar" id="vfTabs"><button id="vfTrendBtn" type="button">Oscilações</button><button data-t="0">Preços Teknisa</button><button data-t="4">Por fornecedor</button><button data-t="1">Compras</button><button data-t="2">Notas fiscais</button><button data-t="3">Itens das notas</button><button id="vfCompareBtn" type="button">CMV por notas</button><span id="vfCount" aria-live="polite"></span></div>
 <section hidden id="vfCompare" aria-label="Comparação do CMV das duas lojas">
 <div class="vfBar"><b>Vila Fit + Vila Gourmet</b><label> Mês de emissão <input id="vfMes" type="month"></label><button id="vfReload">Atualizar</button><span id="vfData"></span></div>
 <p role="status" id="vfMsg"></p>
@@ -489,6 +532,24 @@
 <p>Materiais, brindes, bonificações, combustível e estornos ficam separados. Confira itens sem classificação e devoluções antes de informar um ajuste. Use ajuste negativo para deduzir uma devolução confirmada. Se houver mercadoria em trânsito, confira também o corte do estoque.</p>
 <p>CMV estimado = (estoque inicial + compras consideradas + ajuste − estoque final) ÷ faturamento conjunto do Hands. Só compare períodos com a mesma cobertura. Os filtros afetam apenas a lista. Os dados salvos aqui não alteram o Hands, o estoque, as fichas nem a Teknisa.</p></details>
 </div></section>
+<section id="vfTrends" hidden aria-label="Oscilações de preços">
+ <details id="vfExtra"><summary id="vfCaption">Filtros de comparação</summary><div class="vfBar" id="vfOptions">
+  <label>Origem<select id="vfOrigin"><option value="nf">Itens das notas</option><option value="erp">Compras Teknisa</option></select></label>
+  <label>Comparar por<select id="vfBucket"><option value="day">Dia</option><option value="week">Semana</option><option value="month">Mês</option><option value="bill">Nota fiscal</option></select></label>
+  <label>Ordenar por<select id="vfOrder"><option value="latest">Última oscilação (%)</option><option value="peak">Maior oscilação no período (%)</option></select></label>
+  <label>De<input type="date" id="vfFrom"></label><label>Até<input type="date" id="vfTo"></label>
+  <label id="vfApproval">Notas<select id="vfScope"><option value="all">Em uso, inclusive pendentes</option><option value="ok">Só aprovadas</option></select></label>
+ </div></details>
+ <div class="vfBar"><input id="vfNeedle" aria-label="Buscar produto, fornecedor ou código" type="search" placeholder="Produto, fornecedor ou código">
+  <select id="vfDirection" aria-label="Sentido da variação"><option value="">Todos os produtos</option><option>Altas</option><option>Quedas</option><option>Estáveis</option><option>Sem comparação</option></select>
+  <button id="vfClearTrend">Limpar</button><button id="vfCsvTrend">Exportar CSV</button>
+ </div>
+ <p id="vfSummary" role="status"></p>
+ <div id="vfDetail" hidden></div>
+ <div id="vfRanking" tabindex="0"><table><thead><tr><th>Produto e medida</th><th>Variação</th><th>Preço atual¹</th><th>Anterior</th><th>Curva</th><th>Diferença</th><th>Origem</th></tr></thead><tbody id="vfRows"></tbody></table></div>
+ <div class="vfBar"><button id="vfBack">Anterior</button><span id="vfIndex"></span><button id="vfMore">Próxima</button></div>
+ <p id="vfCriteria"></p>
+</section>
 <div id="vfStandard"><div class="vfBar"><input type="search" id="vfQuery" placeholder="Produto, código, nota ou fornecedor" aria-label="Buscar nos registros"><select id="vfFilter" aria-label="Filtrar registros"></select><button type="button" id="vfReset">Limpar</button><button type="button" id="vfExport">Exportar CSV</button></div>
 <p id="vfHelp"></p><div id="vfTable" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
 <div class="vfBar"><button id="vfPrevious">Anterior</button><span id="vfPage"></span><button id="vfNext">Próxima</button></div></div>
@@ -1198,6 +1259,7 @@ const real=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',c
 const decBr=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const periodo=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).format(new Date());
 function vfResetCompare(){
+ $('Trends').hidden=true;$('TrendBtn').setAttribute('aria-pressed','false');
  cmv=null;revCmv++;cmvDirty=false;
  $('Compare').hidden=true;$('Calc').hidden=true;$('Standard').hidden=false;$('Cards').hidden=false;
  $('CompareBtn').setAttribute('aria-pressed','false');
@@ -1367,6 +1429,8 @@ $('Fichas').onclick=()=>openVF(true);
 
 function clean(){
  clearRecipes();
+ trendList=[];trendData=[];clearTrend();
+ for(const id of ['Rows','Summary','Criteria','Detail','Index'])$(id).replaceChildren();
  generation++;controller?.abort();clearTimeout(sessionTimer);views=[];filtered=[];pin=null;
  for(let s of ['Cards','Filter','Count','Page','Help','Error'])$(s).replaceChildren();
  body.replaceChildren();head.replaceChildren();$('Content').hidden=true;$('Login').hidden=true;$('Sair').hidden=true;$('Query').value='';$('Login').reset();$('Range').textContent='Consulte os preços com seu acesso de gestão.';
@@ -1424,8 +1488,179 @@ function prepare(C,N,I){
  $('Range').textContent=br(days[0])+' a '+br(days.at(-1))+' · Última entrada no histórico em '+br(C[0]?.entrada)+' · '+sources.size+' notas com itens de '+N.length;
  for(let [label,n] of [['Códigos na Teknisa',new Set(C.map(c=>c.codigo)).size],['Notas fiscais',N.length],['Sem uso',N.filter(d=>d.uso==='Não Utilizada').length],['Referências por fornecedor',xmlPrices.length]]){
  let c=el('article');c.append(el('strong',num(n)),el('span',label));$('Cards').append(c)}
- $('Content').hidden=false;choose(0);
+ trendData=buildTrendData(C,N,I);
+ $('Content').hidden=false;showTrend();
 }
+// Curvas de compra. Notas e entradas da Teknisa são séries independentes.
+let trendData=[],trendList=[],trendPage=0;
+const trendLimit=50;
+function buildTrendData(C,N,I){
+ const docs=new Map(N.map(d=>[d.chave,d])),xml=new Set(I.filter(i=>i.fonte==='XML').map(i=>i.chave));
+ const items=[],factors=new Map();
+ for(const i of I){
+  const d=docs.get(i.chave);
+  if(!d||d.uso!=='Utilizada'||!['Venda do fornecedor','Venda com bonificação'].includes(d.classe)||
+     (xml.has(i.chave)&&i.fonte!=='XML')||/^(5910|6910|5911|6911|5908|6908)$/.test(i.cfop))continue;
+  const qty=Number(i.qtd),value=Number(i.valor)-Number(i.desconto||0),unit=String(i.um||'').trim().toUpperCase();
+  if(!unit||!d.emissao||!(qty>0&&value>0))continue;
+  const key=JSON.stringify([d.emitente||d.fornecedor,i.codigo,norm(i.produto).trim(),unit,i.fonte]);
+  const factor=Number(i.qtd_base)/qty;
+  if(i.medida==='un'&&unit==='CX'&&Number.isInteger(factor)&&factor>1){
+   if(!factors.has(key))factors.set(key,new Set());
+   factors.get(key).add(factor);
+  }
+  items.push({key,qty,value,unit,name:i.produto,code:i.codigo,source:d.fornecedor,day:d.emissao,
+    bill:d.numero,doc:d.chave,state:status(d),origin:'nf',warning:i.alerta});
+ }
+ // A unidade comercial é a referência. Só converter caixas com fator confirmado e descrição compatível.
+ for(const r of items){
+  const f=factors.get(r.key),n=Number(String(r.name).match(/\b(\d+)\s*[xX]\s*1\b/)?.[1]);
+  if(f?.size===1&&f.has(n)){r.qty*=n;r.unit='un (CX × '+n+')'}
+ }
+ for(const c of C){
+  if(!c.entrada||!(c.qtd_base>0&&c.valor>0))continue;
+  items.push({key:JSON.stringify([c.codigo,c.medida]),qty:Number(c.qtd_base),value:Number(c.valor),unit:c.medida,
+   name:c.produto,code:c.codigo,source:'Teknisa',day:c.entrada,state:'Entrada',origin:'erp',warning:c.alerta});
+ }
+ return items;
+}
+function trendDate(day,mode){
+ if(mode==='month')return day.slice(0,7);
+ if(mode!=='week')return day;
+ const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);
+}
+function trendAggregate(items,mode,peak){
+ const groups=new Map();
+ for(const r of items){
+  if(!groups.has(r.key))groups.set(r.key,{...r,byPeriod:new Map()});
+  const g=groups.get(r.key),day=trendDate(r.day,mode),id=mode==='bill'?day+'|'+r.doc:day;
+  if(!g.byPeriod.has(id))g.byPeriod.set(id,{day,bill:mode==='bill'?r.bill:'',qty:0,value:0,lines:[]});
+  const x=g.byPeriod.get(id);x.qty+=r.qty;x.value+=r.value;x.lines.push(r);
+ }
+ const list=[];
+ for(const g of groups.values()){
+  const points=[...g.byPeriod.values()].sort((a,b)=>a.day.localeCompare(b.day)||String(a.bill).localeCompare(String(b.bill),'pt-BR',{numeric:true}));
+  let best=0;
+  for(const [k,p] of points.entries()){
+   p.price=p.value/p.qty;
+   p.label=mode==='month'?br(p.day):mode==='week'?'Sem. '+br(p.day):br(p.day)+(p.bill?' · NF '+p.bill:'');
+   p.open=p.lines.some(r=>r.origin==='nf'&&r.state!=='Aprovada');
+   if(k){
+    p.diff=p.price-points[k-1].price;
+    p.pct=Math.round(p.diff/points[k-1].price*1e8)/1e6;
+    if(!best||Math.abs(p.pct)>=Math.abs(points[best].pct))best=k;
+   }
+  }
+  const idx=peak?best:points.length-1,cur=points[idx],prev=points[idx-1],pct=cur.pct;
+  const direction=pct==null?'Sem comparação':pct>0?'Altas':pct<0?'Quedas':'Estáveis';
+  list.push({...g,points,idx,cur,prev,pct,direction,rank:pct==null?-1:Math.abs(pct),find:norm([g.name,g.source,g.code].join(' '))});
+ }
+ return list.sort((a,b)=>b.rank-a.rank||b.cur.day.localeCompare(a.cur.day)||String(a.name).localeCompare(b.name,'pt-BR'));
+}
+const trendPct=v=>v==null?'—':(v>0?'+':v<0?'−':'')+(v!==0&&Math.abs(v)<.01?'<0,01':Math.abs(v).toLocaleString('pt-BR',{maximumFractionDigits:2}))+'%';
+function trendCell(row,val,sub,delta){
+ const t=el('td',val);if(sub)t.append(el('small',sub));
+ if(delta)t.className=delta>0?'vfUp':'vfDown';row.append(t);return t;
+}
+function trendGraph(g,large=false){
+ const svg=(tag,attrs)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x};
+ const w=large?600:98,h=large?115:34,chart=svg('svg',{width:w,height:h,viewBox:'0 0 '+w+' '+h,preserveAspectRatio:'none',role:'img','aria-label':'Preços em ordem de compra, '+g.points.length+' registros'});
+ const values=g.points.map(x=>x.price),low=Math.min(...values),high=Math.max(...values),scale=Math.max(high-low,high*.02);
+ const xy=values.map((v,j)=>[values.length===1?w/2:6+j*(w-12)/(values.length-1),h/2-((v-low)-(high-low)/2)/scale*(h-12)]);
+ chart.append(svg('polyline',{points:xy.map(p=>p.join(',')).join(' '),fill:'none',stroke:'var(--blue)','stroke-width':large?2.5:1.8,'vector-effect':'non-scaling-stroke'}));
+ for(const [k,[cx,cy]] of xy.entries()){
+  if(!large&&k!==g.idx)continue;
+  const dot=svg('circle',{cx,cy,r:k===g.idx?4:2.5,fill:k===g.idx?'var(--gourmet)':'var(--blue)'});
+  const title=svg('title',{});title.textContent=g.points[k].label+' · '+money(values[k]);dot.append(title);chart.append(dot);
+ }
+ return chart;
+}
+function trendWeight(g){
+ return !/^kg$/i.test(g.unit)&&/\b(?:PVAR|P[. ]?VAR|PESO VARI[AÁ]VEL)\b/i.test(g.name);
+}
+function trendDetail(g){
+ const box=$('Detail'),line=el('div'),exit=el('button','Fechar curva');box.hidden=false;box.replaceChildren();line.className='vfBar';
+ line.append(el('b',g.name+' · '+g.unit+' · '+g.source),exit);
+ exit.onclick=()=>{box.hidden=true;box.replaceChildren();$('Ranking').scrollIntoView({block:'nearest'})};
+ const vals=g.points.map(p=>p.price);
+ box.append(line,el('p','Mínimo '+money(Math.min(...vals))+' · Máximo '+money(Math.max(...vals))+' · '+g.points[0].label+' até '+g.points.at(-1).label),trendGraph(g,true),
+  el('p','Cada ponto representa um período com compra. O ponto destacado corresponde à linha do ranking.'));
+ const div=el('div'),table=el('table'),tr=el('tr'),thead=el('thead'),tb=el('tbody');
+ div.className='vfScroll';for(const h of ['Período','Preço / '+g.unit,'Variação','Quantidade','Total','Detalhamento'])tr.append(el('th',h));
+ thead.append(tr);table.append(thead,tb);div.append(table);box.append(div);
+ for(const p of [...g.points].reverse()){
+  const row=el('tr');if(p===g.cur)row.style.background='var(--gourmet-soft)';
+  trendCell(row,p.label);trendCell(row,money(p.price));trendCell(row,trendPct(p.pct),null,p.pct);
+  trendCell(row,num(p.qty));trendCell(row,real(p.value));
+  const td=trendCell(row,''),more=el('details');more.append(el('summary',p.lines.length+' item(ns)'+(p.open?' · em análise':'')));
+  for(const r of p.lines)more.append(el('small',[br(r.day),r.bill?'NF '+r.bill:'Teknisa',r.state,num(r.qty)+' × '+money(r.value/r.qty),r.warning].filter(Boolean).join(' · ')));
+  td.append(more);tb.append(row);
+ }
+ if(trendWeight(g))box.append(el('p','Peso variável. O preço da embalagem pode mudar com o peso. Confira o valor por kg antes de negociar.'));
+ box.scrollIntoView({block:'start'});exit.focus({preventScroll:true});
+}
+function drawTrend(){
+ const rows=$('Rows');rows.replaceChildren();$('Detail').hidden=true;$('Detail').replaceChildren();
+ const offset=trendPage*trendLimit;
+ for(const g of trendList.slice(offset,offset+trendLimit)){
+  const tr=el('tr'),{cur,prev,pct}=g,btn=el('button',g.name);btn.onclick=()=>trendDetail(g);
+  const title=trendCell(tr,'');title.append(btn,el('small',g.unit+' · '+g.code));
+  if(trendWeight(g)){const flag=el('small','Peso variável · conferir kg');flag.className='vfWeight';title.append(flag)}
+  trendCell(tr,trendPct(pct),cur.open||prev?.open?'Em análise':!prev?'1 período':'',pct);
+  trendCell(tr,money(cur.price),cur.label);trendCell(tr,money(prev?.price),prev?.label);
+  trendCell(tr,'').append(trendGraph(g));trendCell(tr,cur.diff==null?'—':money(cur.diff),null,pct);
+  trendCell(tr,g.source,g.origin==='erp'?g.warning:null);rows.append(tr);
+ }
+ if(!trendList.length){const tr=el('tr');trendCell(tr,'Nenhum produto neste filtro.').colSpan=7;rows.append(tr)}
+ $('Ranking').scrollTop=0;$('Ranking').scrollLeft=0;
+ $('Index').textContent=(trendPage+1)+' de '+Math.max(1,Math.ceil(trendList.length/trendLimit));$('Back').disabled=!trendPage;
+ $('More').disabled=offset+trendLimit>=trendList.length;$('CsvTrend').disabled=!trendList.length;
+}
+function refreshTrend(){
+ const origin=$('Origin').value,nf=origin==='nf',approved=$('Scope').value==='ok',peak=$('Order').value==='peak';
+ $('Approval').hidden=!nf;$('Bucket').querySelector('[value=bill]').disabled=!nf;
+ if(!nf&&$('Bucket').value==='bill')$('Bucket').value='day';
+ const mode=$('Bucket').value,from=$('From').value,to=$('To').value,words=norm($('Needle').value).trim().split(/\s+/),dir=$('Direction').value;
+ $('Caption').textContent='Filtros · '+(nf?(approved?'Notas aprovadas':'Notas em uso'):'Teknisa')+' · '+({day:'Dia',week:'Semana',month:'Mês',bill:'Nota'})[mode]+' · '+(peak?'Maior oscilação':'Última oscilação')+(from||to?' · '+br(from)+' a '+br(to):'');
+ const source=trendData.filter(r=>r.origin===origin&&(!nf||!approved||r.state==='Aprovada'));
+ const days=source.map(r=>r.day).sort();
+ const items=source.filter(r=>(!from||r.day>=from)&&(!to||r.day<=to));
+ const all=trendAggregate(items,mode,peak).filter(g=>words.every(w=>g.find.includes(w)));
+ trendList=all.filter(g=>!dir||g.direction===dir);trendPage=0;
+ $('Count').textContent=trendList.length+' séries';
+ $('Ranking').querySelector('th:nth-child(3)').textContent=peak?'Preço no salto¹':'Último preço¹';
+ $('Summary').textContent=from&&to&&from>to?'A data inicial deve ser anterior ou igual à final.':
+  (days.length?'Base de '+br(days[0])+' a '+br(days.at(-1))+'  ·  ':'')+
+  ['Altas','Quedas','Estáveis','Sem comparação'].map(label=>all.filter(g=>g.direction===label).length+' '+label.toLowerCase()).join('  ·  ')+'. Selecione o produto para abrir a curva.';
+ $('Criteria').textContent='¹ '+(peak?'Maior variação percentual absoluta entre períodos de compra consecutivos.':'Dois últimos períodos com compra de cada produto, por variação percentual absoluta.')+
+ ' Preço médio ponderado pela quantidade. Períodos sem compra ficam de fora. '+
+ (mode==='week'?'Semanas a partir de segunda-feira. ':mode==='bill'?'Notas do mesmo dia em ordem numérica. ':'')+
+ (nf?'Por emissão, fornecedor, código, descrição e unidade faturada. Caixas com fator confirmado e descrição compatível aparecem em unidades. Valor líquido do item sem rateio fiscal. Estornos, devoluções e itens de bonificação identificados ficam fora. “Em análise” indica que ao menos uma nota da comparação ainda não foi aprovada.':'Por entrada, código e medida base. A Teknisa não informa a aprovação nessa lista.');
+ drawTrend();
+}
+function clearTrend(){
+ $('Extra').open=window.innerWidth>700;
+ for(const s of ['Origin','Bucket','Order','Scope','Direction'])$(s).selectedIndex=0;
+ for(const s of ['From','To','Needle'])$(s).value='';
+}
+function showTrend(){
+ if(cmvDirty&&!confirm('Descartar os ajustes ainda não salvos?'))return;
+ vfResetCompare();$('Trends').hidden=false;$('Standard').hidden=true;$('Cards').hidden=true;
+ dialog.querySelectorAll('[data-t]').forEach(t=>t.setAttribute('aria-pressed','false'));
+ $('TrendBtn').setAttribute('aria-pressed','true');refreshTrend();
+}
+$('TrendBtn').onclick=showTrend;
+$('Options').onchange=refreshTrend;$('Direction').onchange=refreshTrend;$('Needle').oninput=refreshTrend;
+$('ClearTrend').onclick=()=>{clearTrend();refreshTrend()};
+$('Back').onclick=()=>{if(trendPage>0){trendPage--;drawTrend()}};
+$('More').onclick=()=>{if((trendPage+1)*trendLimit<trendList.length){trendPage++;drawTrend()}};
+$('CsvTrend').onclick=()=>{
+ const lines=[['Produto','Medida','Origem','Código','Variação','Preço','Período','Preço anterior','Período anterior','Situação'],
+ ...trendList.map(g=>[g.name,g.unit,g.source,g.code,trendPct(g.pct),money(g.cur.price),g.cur.label,money(g.prev?.price),g.prev?.label,g.cur.open||g.prev?.open?'Em análise':g.origin==='erp'?'Entrada':'Aprovada'])];
+ const csv=lines.map(row=>row.map(v=>{let s=String(v??'');if(/^\s*[=+@-]|^0\d/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(';')).join('\r\n');
+ const a=el('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Oscilacoes_Vila.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+};
+
 function choose(i,specific=null){
  if(cmvDirty&&!confirm('Descartar os ajustes ainda não salvos?'))return;vfResetCompare();
  tabId=i;pin=specific;$('Query').value='';$('Filter').replaceChildren(new Option('Todos',''));
@@ -1492,9 +1727,9 @@ $('Login').onsubmit=async e=>{
  }catch(e){if(mark===generation)$('Error').textContent=e.message}finally{submit.disabled=false}
 };
 $('Custos').onclick=()=>openVF(false);$('Close').onclick=()=>dialog.close();dialog.addEventListener('close',clean);
-if(window.location.hash==='#cmv-notas')openVF(false);
+if(['#cmv-notas','#oscilacoes'].includes(window.location.hash))openVF(false);
 if(window.location.hash==='#fichas-vila-fit')openVF(true);
-window.addEventListener('hashchange',()=>{if(window.location.hash==='#cmv-notas')openVF(false);if(window.location.hash==='#fichas-vila-fit')openVF(true)});
+window.addEventListener('hashchange',()=>{if(['#cmv-notas','#oscilacoes'].includes(window.location.hash))openVF(false);if(window.location.hash==='#fichas-vila-fit')openVF(true)});
 $('Sair').onclick=()=>load(null);window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close();clean()});
 })();
    function lerSessaoImportacao() {
