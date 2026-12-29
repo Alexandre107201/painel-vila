@@ -425,8 +425,11 @@
 #vfLedger summary b{font-size:13px;overflow-wrap:anywhere}
 #vfLedger small{display:block;font-size:12px;color:var(--text-2);font-weight:400}
 #vfLedger summary span>span:last-child{text-align:right}
-#vfLedger .vfItem{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;font-size:13px;overflow-wrap:anywhere}
-#vfLedger .vfItem b{white-space:nowrap}
+#vfLedger .vfItem{display:grid;grid-template-columns:minmax(0,2fr) repeat(5,minmax(0,1fr));gap:10px;padding:12px 7px;font-size:13px;overflow-wrap:anywhere;line-height:1.45;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+#vfLedger .vfItem b{font-weight:600}
+#vfLedger .vfItem span:last-child{color:var(--fit)}
+@media(max-width:940px){#vfLedger .vfItem{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:550px){#vfLedger .vfItem{grid-template-columns:repeat(2,minmax(0,1fr))}#vfLedger .vfItem span:first-child{grid-column:1/-1}}
 #vfCompare #vfSources{background:var(--fit-soft);border-left:3px solid var(--fit);padding:8px 12px}
 #vfCompare #vfData,#vfCompare #vfQty{font-size:13px;color:var(--text-2)}
 @media(max-width:850px){#vfCompare .vfNums{grid-template-columns:1fr 1fr}#vfLedger summary>span{grid-template-columns:1fr 1fr;gap:6px}#vfLedger summary span>span:nth-child(2){text-align:right}#vfCompare article{padding:9px}#vfCompare article b{font-size:16px}#vfPainel:has(#vfCompare:not([hidden])) .vfBody{padding:10px}}
@@ -479,10 +482,10 @@
 <p id="vfSaved" role="status"></p>
 </details>
 <p id="vfBreak"></p>
-<div class="vfBar"><strong>Conferência das notas</strong><select id="vfKind" aria-label="Grupo de notas"><option>Todas</option><option>Provisórias</option><option>Pendentes</option><option>Aprovadas</option><option>Revisar</option><option>Separadas</option><option>Incluídas</option></select><input id="vfFind" type="search" placeholder="Nota, fornecedor ou produto" aria-label="Filtrar notas e produtos"><span id="vfQty"></span></div>
+<div class="vfBar"><strong>Conferência das notas</strong><select id="vfKind" aria-label="Grupo de notas"><option>Todas</option><option>Provisórias</option><option>Pendentes</option><option>Aprovadas</option><option>Com itens</option><option>Sem itens</option><option>Revisar</option><option>Separadas</option><option>Incluídas</option></select><input id="vfFind" type="search" placeholder="Nota, fornecedor ou produto" aria-label="Filtrar notas e produtos"><span id="vfQty"></span></div>
 <div id="vfLedger" tabindex="0"></div>
 <details><summary>Como interpretar a comparação</summary>
-<p>Uma nota por chave, no mês da emissão. A entrada posterior substitui a provisória. A estimativa soma itens identificados pela descrição e pelo CFOP como alimentos e bebidas em notas aprovadas, pendentes ou ainda sem entrada. A classificação é preliminar. A diferença entre o valor fiscal e os itens líquidos fica sem rateio.</p>
+<p>Uma nota por chave, no mês da emissão. A quantidade usa a unidade faturada na nota. O líquido por unidade divide o total do item após desconto pela quantidade faturada. A embalagem descrita no nome do produto pode ser diferente da unidade faturada. A entrada posterior substitui a provisória. A estimativa soma itens identificados pela descrição e pelo CFOP como alimentos e bebidas em notas aprovadas, pendentes ou ainda sem entrada. A classificação é preliminar. A diferença entre o valor fiscal e os itens líquidos fica sem rateio.</p>
 <p>Materiais, brindes, bonificações, combustível e estornos ficam separados. Confira itens sem classificação e devoluções antes de informar um ajuste. Use ajuste negativo para deduzir uma devolução confirmada. Se houver mercadoria em trânsito, confira também o corte do estoque.</p>
 <p>CMV estimado = (estoque inicial + compras consideradas + ajuste − estoque final) ÷ faturamento conjunto do Hands. Só compare períodos com a mesma cobertura. Os filtros afetam apenas a lista. Os dados salvos aqui não alteram o Hands, o estoque, as fichas nem a Teknisa.</p></details>
 </div></section>
@@ -1235,7 +1238,7 @@ function vfReview(x){return x.tratamento==='Revisar'||(x.tratamento==='Incluída
 function vfList(){
  if(!cmv)return;
  const q=norm($('Find').value.trim()),mode=$('Kind').value;
- const checks={'Todas':()=>true,'Provisórias':x=>x.estado==='Provisória','Pendentes':x=>x.estado==='Pendente','Aprovadas':x=>x.estado==='Aprovada','Separadas':x=>x.tratamento==='Separada','Incluídas':x=>x.tratamento==='Incluída','Revisar':vfReview};
+ const checks={'Todas':()=>true,'Com itens':x=>!!x.detalhes?.length,'Sem itens':x=>!x.detalhes?.length,'Provisórias':x=>x.estado==='Provisória','Pendentes':x=>x.estado==='Pendente','Aprovadas':x=>x.estado==='Aprovada','Separadas':x=>x.tratamento==='Separada','Incluídas':x=>x.tratamento==='Incluída','Revisar':vfReview};
  const rows=cmv.notas.filter(x=>checks[mode](x)&&(!q||norm([x.numero,x.fornecedor,x.classe,...(x.detalhes||[]).map(y=>y[0])].join(' ')).includes(q)));
  $('Qty').textContent=rows.length+' de '+cmv.notas.length+' notas';const dest=$('Ledger');dest.replaceChildren();
  if(!rows.length)dest.append(el('p','Nenhuma nota neste filtro.'));
@@ -1247,8 +1250,22 @@ function vfList(){
  title.append(line);d.append(title);
  d.ontoggle=()=>{
  if(!d.open||d.children.length>1)return;
- d.append(el('p',x.detalhes?'Diferença entre valor fiscal e itens líquidos sem rateio de '+real(x.diferenca)+'. '+(x.tratamento==='Incluída'?'Considerados apenas alimentos e bebidas.':'Nenhum item somado à estimativa.'):'Aguardando itens ou lançamento. A chave indica o mês, mas não confirma a entrega, a situação fiscal nem o custo.'));
- for(const [prod,valor,grupo] of x.detalhes||[]){const row=el('div');row.className='vfItem';row.append(el('span',prod+' · '+grupo),el('b',real(valor)));d.append(row)}
+ const fonte=x.origem||'XML';
+ if(!x.detalhes){d.append(el('p','Sem itens disponíveis. A emissão não confirma a entrega. Esta nota não soma custo.'));return}
+ d.append(el('p',fonte==='XML'?'Itens do XML · Diferença fiscal sem rateio de '+real(x.diferenca)+'. '+(x.tratamento==='Incluída'?'Somente alimentos e bebidas considerados.':'Nenhum item somado à estimativa.'):'Origem '+fonte+' · Itens para conferência. Sem efeito no CMV até conciliação.'));
+ for(const [prod,valor,grupo,qtd,um,unit,desconto,bruto] of x.detalhes){
+  const row=el('div');row.className='vfItem';
+  const cell=(label,v)=>{const z=el('span');z.append(el('small',label),el('b',v));row.append(z)};
+  cell(grupo,prod);
+  cell('Quantidade',qtd!=null?num(qtd)+' '+(um||''):'—');
+  cell('Preço informado',unit!=null?money(unit)+(um?' / '+um:''):'—');
+  cell('Desconto',desconto==null?'A conferir':real(desconto));
+  cell('Líquido por '+(um||'unidade'),qtd>0&&desconto!=null&&valor!=null?money(valor/qtd):'—');
+  cell(desconto==null?'Total do item':'Total líquido',real(valor));
+  d.append(row);
+  if(qtd>0&&unit!=null&&bruto!=null&&Math.abs(qtd*unit-bruto)>.010001)
+    d.append(el('small','Quantidade × preço informado difere do bruto de '+real(bruto)+'. Confira as casas decimais e o documento original.'));
+ }
  };dest.append(d)
  }
  dest.scrollTop=0;
@@ -1272,7 +1289,7 @@ async function vfGetCompare(){
  $('Data').textContent=br(a.mes)+' a '+br(a.fim);
  const bi=a.bi;
  const last=a.hands?.captured_at?new Date(a.hands.captured_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'indisponível';
- $('Sources').textContent='Estimativa por emissão. Última consulta da base de notas em '+br(a.atualizacao)+'. Hands em '+last+'. '+(bi?'Último lote de 30 dias do BI em '+br(bi.fim)+' · '+bi.notas+' lançadas · '+bi.xml+' XMLs lidos · '+bi.faltas+' XMLs faltantes. ':'Sem recibo do BI. ')+(a.pre_data?'Chaves conferidas em '+br(a.pre_data)+' · '+(a.pre?.length||0)+' sem correspondência. ':'Envio de chaves sem itens ainda não confirmado para o mês. ')+'Os itens já disponíveis na base são reaproveitados. A cobertura de novas notas sem entrada ainda é parcial.';
+ $('Sources').textContent='Estimativa por emissão. Última consulta da base de notas em '+br(a.atualizacao)+'. Hands em '+last+'. '+(bi?'Último lote de 30 dias do BI em '+br(bi.fim)+' · '+bi.notas+' lançadas · '+bi.xml+' XMLs lidos · '+bi.faltas+' XMLs faltantes. ':'Sem recibo do BI. ')+(a.pre_data?'Chaves conferidas em '+br(a.pre_data)+' · '+(a.pre?.length||0)+' sem vínculo na base principal. ':'Envio de chaves sem itens ainda não confirmado para o mês. ')+'Os itens já disponíveis na base são reaproveitados. A cobertura de novas notas sem entrada ainda é parcial.';
  const c=a.cenario,novoCorte=c&&c.corte!==a.fim;
  $('Dates').textContent='Use os saldos conjuntos no início de '+br(a.mes)+' e no corte de '+br(a.fim)+'. Os saldos devem usar os mesmos critérios das compras.';
  $('Ei').value=c?.inicial==null?'':decBr(c.inicial);$('Ef').value=novoCorte||c?.final==null?'':decBr(c.final);
