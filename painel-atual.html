@@ -502,13 +502,14 @@ html[data-theme=light] #vfTrends .vfDown{color:#306d27}
 #vfTable td:first-child{font-weight:600}#vfTable td.numvf{text-align:right;white-space:nowrap}
 #vfTable tr:hover td{background:var(--fit-soft)}#vfTable td button{font-size:13px;color:var(--fit);padding:4px 8px;min-height:32px}
 #vfPainel form{max-width:400px;display:grid;gap:10px;margin:10px auto}#vfPainel form label{display:grid;gap:4px}
+#vfLogin #vfTrust{display:flex;align-items:center;gap:9px;cursor:pointer}#vfTrust input{width:18px;height:18px;min-height:18px;accent-color:var(--fit)}#vfTrust small{display:block;color:var(--text-2);margin-top:3px}
 #vfPainel #vfError{color:var(--gourmet)}
 @media(max-width:760px){#vfPainel .vfBody,#vfPainel .vfTop{padding:12px}#vfPainel #vfCards{grid-template-columns:1fr 1fr}#vfPainel h2{font-size:20px}#vfTable{height:42dvh}#vfTable td{max-width:192px}#vfPainel .vfBar{gap:6px}#vfPainel button{font-size:13px}}
 </style>
 <div class="vfTop"><div><div class="vfOver">Gestão interna · Vila Fit</div><h2 id="vfTitle">Custos de compra</h2><p id="vfRange">Consulte os preços com seu acesso de gestão.</p></div><div class="vfBar"><button type="button" id="vfSwitch" hidden>Fichas técnicas</button><button type="button" id="vfPdf" hidden>Baixar PDF</button><button type="button" id="vfSair" hidden>Sair</button><button type="button" id="vfClose">Fechar</button></div></div>
 <div class="vfBody">
 <p role="status" id="vfError"></p>
-<form hidden id="vfLogin"><label>E-mail de gestão<input id="vfEmail" type="email" required autocomplete="username"></label><label>Senha<input id="vfPass" required type="password" autocomplete="current-password"></label><button type="submit">Acessar custos</button></form>
+<form hidden id="vfLogin"><label>E-mail de gestão<input id="vfEmail" type="email" required autocomplete="username"></label><label>Senha<input id="vfPass" required type="password" autocomplete="current-password"></label><label id="vfTrust"><input id="vfRemember" type="checkbox"><span>Entrar direto neste navegador<small>Use apenas em aparelho pessoal. Para desativar, clique em Sair.</small></span></label><button type="submit">Acessar custos</button></form>
 <div hidden id="vfRecipeHost"></div>
 <div hidden id="vfContent">
 <div id="vfCards"></div>
@@ -1258,8 +1259,9 @@ function vfMode(useRecipes){
  fichas=useRecipes;
  $('Title').textContent=useRecipes?'Fichas técnicas · Vila Fit':'Custos de compra';
  $('Login').querySelector('button').textContent=useRecipes?'Acessar fichas técnicas':'Acessar custos';
- $('Range').textContent=useRecipes?'Use seu acesso de gestão para consultar as fichas.':'Consulte os preços com seu acesso de gestão.';
+ $('Range').textContent=useRecipes?'Use seu acesso de gestão para consultar as fichas.':'Use seu acesso de gestão para autorizar este navegador.';
  $('Switch').textContent=useRecipes?'Custos de compra':'Fichas técnicas';
+ $('Trust').hidden=useRecipes;
 }
 
 // Conferência gerencial separada das fichas e do indicador principal.
@@ -1432,8 +1434,8 @@ $('Pdf').onclick=async()=>{
  }catch(e){if(mark===generation)$('Error').textContent='Não foi possível baixar o PDF. Tente novamente.'}
  finally{if(mark===generation){$('Pdf').disabled=false;$('Pdf').textContent='Baixar PDF'}}
 };
-$('Switch').onclick=()=>{if(activeSession){vfMode(!fichas);load(activeSession)}};
-function openVF(mode){if(dialog.open)return;vfMode(mode);dialog.showModal();load(null)}
+$('Switch').onclick=()=>{if(activeSession){vfMode(!fichas);load(activeSession,activeSource)}};
+function openVF(mode){if(dialog.open)return;vfMode(mode);dialog.showModal();if(mode)load(null);else resume()}
 $('Fichas').onclick=()=>openVF(true);
 
 function clean(){
@@ -1734,7 +1736,103 @@ $('Export').onclick=()=>{
 $('Previous').onclick=()=>{if(page){page--;draw()}};$('Next').onclick=()=>{if((page+1)*size<filtered.length){page++;draw()}};
 $('Query').oninput=filter;$('Filter').onchange=filter;$('Reset').onclick=()=>choose(tabId);
 dialog.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>choose(+b.dataset.t));
-async function load(session){
+// A autorização continua no servidor. Só lembrar este navegador por escolha do gestor.
+const vfKey='painel_vila_custos_v1';
+let tabSession=null,tabUntil=0;
+function remembered(){
+ try{return JSON.parse(localStorage.getItem(vfKey))}catch{return null}
+}
+function keep(s){
+ const {access_token,refresh_token,expires_at}=s;
+ try{localStorage.setItem(vfKey,JSON.stringify({access_token,refresh_token,expires_at}));return true}
+ catch{return false}
+}
+function forget(){
+ try{localStorage.removeItem(vfKey)}catch{}
+}
+function exclusive(work){
+ return navigator.locks?navigator.locks.request(vfKey,work):work();
+}
+async function restore(){
+ return exclusive(async()=>{
+  const s=remembered();
+  if(!s?.refresh_token)return null;
+  if(s.expires_at*1000>Date.now()+60000)return s;
+  const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
+   method:'POST',cache:'no-store',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({refresh_token:s.refresh_token})
+  });
+  if(remembered()?.refresh_token!==s.refresh_token)return null;
+  if([400,401,403].includes(r.status)){forget();return null}
+  if(!r.ok)throw Error();
+  const next=await r.json();
+  if(remembered()?.refresh_token!==s.refresh_token)return null;
+  if(!next.access_token||!next.refresh_token||!next.expires_at||!keep(next))throw Error();
+  return next;
+ });
+}
+function showLogin(message=''){
+ clean();vfMode(fichas);$('Login').hidden=false;$('Error').textContent=message;
+}
+function retrySession(){
+ $('Error').textContent='Sem conexão com o serviço de acesso. ';
+ const retry=el('button','Tentar novamente');retry.type='button';retry.onclick=resume;
+ $('Error').append(retry);$('Sair').hidden=false;
+}
+async function resume(){
+ clean();vfMode(fichas);const mark=generation;
+ $('Error').textContent='Abrindo custos…';
+ try{
+  const saved=await restore();
+  if(mark!==generation||!dialog.open)return;
+  if(saved)return load(saved,'saved');
+  if(tabSession&&tabUntil>Date.now()&&tabSession.expires_at*1000>Date.now()+30000)return load(tabSession,'tab');
+  let existing=null;
+  try{if(!sessionStorage.getItem(vfKey+'-skip'))existing=lerSessaoImportacao()}catch{}
+  if(existing)return load(existing,'import');
+  showLogin();
+ }catch{if(mark===generation&&dialog.open)retrySession()}
+}
+function schedule(s,source,mark){
+ const remaining=s.expires_at*1000-Date.now();
+ if(source!=='saved'){
+  sessionTimer=setTimeout(()=>showLogin('Sessão encerrada. Entre novamente.'),Math.max(0,Math.min(900000,remaining)));
+  return;
+ }
+ // Atualiza a sessão sem perder filtros ou ajustes de CMV em andamento.
+ async function renew(){
+  if(mark!==generation||!dialog.open)return;
+  try{
+   const next=await restore();
+   if(mark!==generation||!dialog.open)return;
+   if(!next)return showLogin('A autorização expirou. Entre novamente.');
+   activeSession=next;schedule(next,source,mark);
+  }catch{
+   if(mark!==generation)return;
+   if(Date.now()>=s.expires_at*1000){clean();retrySession()}
+   else sessionTimer=setTimeout(renew,10000);
+  }
+ }
+ sessionTimer=setTimeout(renew,Math.max(1000,remaining-45000));
+}
+let activeSource=null;
+function signOut(){
+ const s=remembered()||tabSession||(activeSource==='once'?activeSession:null);
+ tabSession=null;forget();
+ try{sessionStorage.setItem(vfKey+'-skip','1')}catch{}
+ showLogin();
+ if(s?.access_token)fetch(SUPABASE_URL+'/auth/v1/logout?scope=local',{
+  method:'POST',cache:'no-store',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+s.access_token}
+ }).catch(()=>{});
+}
+window.addEventListener('storage',e=>{
+ if((e.key===vfKey||e.key===null)&&!e.newValue){
+  tabSession=null;
+  try{sessionStorage.setItem(vfKey+'-skip','1')}catch{}
+  if(dialog.open)showLogin();
+ }
+});
+async function load(session,source='once'){
  clean();vfMode(fichas);const mark=generation;
  if(!session?.access_token){$('Login').hidden=false;return}
  controller=new AbortController();let signal=controller.signal;
@@ -1743,6 +1841,7 @@ async function load(session){
    let a=[];
    for(;;){
     let res=await fetch(SUPABASE_URL+'/rest/v1/vila_fit_'+name+'?select=*&order='+order+'&limit=500&offset='+a.length,{cache:'no-store',signal,headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token,Prefer:'count=exact'}});
+    if(res.status===401&&source==='saved'&&remembered()?.access_token===session.access_token)forget();
     if(!res.ok)throw Error('Consulta indisponível. Verifique seu acesso de gestão.');
     let rows=await res.json(),wanted=res.headers.get('content-range')?.split('/')[1];a.push(...rows);
     if(!rows.length||a.length===Number(wanted)||(!wanted&&rows.length<500))break
@@ -1757,23 +1856,28 @@ async function load(session){
   if(mark!==generation)return;if(!c.length||!i.length)throw Error('Base incompleta. Tente novamente.');
   prepare(c,n,i);
   }
-  activeSession=session;$('Switch').hidden=false;$('Error').textContent='';$('Sair').hidden=false;
+  activeSession=session;activeSource=source;$('Switch').hidden=false;$('Error').textContent='';$('Sair').hidden=false;
+  if(source==='trust'){
+   if(session.refresh_token&&session.expires_at&&keep(session))activeSource='saved';
+   else{activeSource='tab';$('Error').textContent='Não foi possível lembrar o acesso neste navegador.'}
+  }
+  if(activeSource==='tab'){tabSession=session;tabUntil=Date.now()+900000}
   if(!fichas&&location.hash==='#cmv-notas')vfGetCompare();
-  sessionTimer=setTimeout(()=>{clean();$('Login').hidden=false;$('Error').textContent='Para continuar, entre novamente.'},Math.max(0,Math.min(900000,(session.expires_at||Date.now()/1000+900)*1000-Date.now())));
- }catch(e){if(mark!==generation)return;clean();$('Login').hidden=false;$('Error').textContent=e.message}
+  schedule(session,activeSource,mark);
+ }catch(e){if(mark!==generation)return;showLogin(e.message);$('Sair').hidden=!remembered()}
 }
 $('Login').onsubmit=async e=>{
- e.preventDefault();let mark=generation;const submit=$('Login').querySelector('button');submit.disabled=true;
+ e.preventDefault();const mark=generation,source=fichas?'once':$('Remember').checked?'trust':'tab';const submit=$('Login').querySelector('button');submit.disabled=true;
  try{
  let request=fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',cache:'no-store',headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('Email').value.trim(),password:$('Pass').value})});$('Pass').value='';
- let response=await request;if(!response.ok)throw Error('Não foi possível entrar. Verifique os dados de gestão.');let s=await response.json();if(mark===generation&&dialog.open)await load(s)
+ let response=await request;if(!response.ok)throw Error('Não foi possível entrar. Verifique os dados de gestão.');let s=await response.json();if(mark===generation&&dialog.open)await load(s,source)
  }catch(e){if(mark===generation)$('Error').textContent=e.message}finally{submit.disabled=false}
 };
 $('Custos').onclick=()=>openVF(false);$('Close').onclick=()=>dialog.close();dialog.addEventListener('close',clean);
 if(['#cmv-notas','#oscilacoes'].includes(window.location.hash))openVF(false);
 if(window.location.hash==='#fichas-vila-fit')openVF(true);
 window.addEventListener('hashchange',()=>{if(['#cmv-notas','#oscilacoes'].includes(window.location.hash))openVF(false);if(window.location.hash==='#fichas-vila-fit')openVF(true)});
-$('Sair').onclick=()=>load(null);window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close();clean()});
+$('Sair').onclick=signOut;window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close();clean()});
 })();
    function lerSessaoImportacao() {
          try {
