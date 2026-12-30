@@ -1237,7 +1237,7 @@ html[data-theme=light] #vfTrends .vfDown{color:#306d27}
 (function iniciarCustosVila(){
 'use strict';
 const $=s=>document.getElementById('vf'+s), dialog=$('Painel'),el=(name,value)=>{let x=document.createElement(name);if(value!=null)x.textContent=value;return x};
-const head=dialog.querySelector('thead'),body=dialog.querySelector('tbody'),br=d=>d?d.split('-').reverse().join('/'):'—', money=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:4}),num=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:5}),norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const head=$('Table').querySelector('thead'),body=$('Table').querySelector('tbody'),br=d=>d?d.split('-').reverse().join('/'):'—', money=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:4}),num=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:5}),norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let controller,generation=0,sessionTimer,views=[],tabId=0,page=0,filtered=[],pin=null;
 const size=60,headers=[
 ['Produto','Medida','Último preço','Média ponderada','Última entrada','Variação¹','Compras','Código','Conferência'],
