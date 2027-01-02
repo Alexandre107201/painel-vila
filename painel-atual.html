@@ -596,6 +596,43 @@ html[data-theme=light] #vfTrends .vfDown{color:#306d27}
     </div>
   </div>
 
+
+  <style>
+    #picosAtendimento{margin:0 0 18px}
+    #picosAtendimento .pa-sub{color:var(--text-2);font-size:13px;line-height:1.5;margin:0 0 12px}
+    #picosAtendimento .pa-chart{display:grid;gap:12px;margin:15px 0}
+    #picosAtendimento .pa-row{display:grid;grid-template-columns:106px minmax(55px,1fr) 88px;gap:12px;align-items:center;font-size:13px}
+    #picosAtendimento .pa-hour{font-weight:600;white-space:nowrap}
+    #picosAtendimento .pa-track{height:15px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+    #picosAtendimento .pa-fill{display:block;height:100%;background:var(--fit);border-radius:4px}
+    #picosAtendimento .pa-count{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #picosAtendimento .pa-note{padding:10px 12px;background:var(--surface-2);border-left:3px solid var(--gourmet);font-size:13px;line-height:1.5;margin:12px 0}
+    #picosAtendimento details{margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+    #picosAtendimento summary{cursor:pointer;font-weight:600}
+    #picosAtendimento input{background:var(--surface-2);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:8px;width:92px;font:inherit}
+    #picosAtendimento .pa-scroll{overflow:auto;margin-top:8px}
+    #picosAtendimento table{width:100%;min-width:650px;border-collapse:collapse;font-size:13px}
+    #picosAtendimento :is(td,th){padding:9px 7px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+    #picosAtendimento :is(td,th):first-child{text-align:left}
+    #picosAtendimento .pa-bad{color:var(--gourmet);font-weight:600}
+    #picosAtendimento .pa-good{color:var(--fit);font-weight:600}
+    @media(max-width:450px){#picosAtendimento .pa-row{grid-template-columns:94px minmax(35px,1fr) 71px;gap:7px;font-size:12px}}
+  </style>
+  <section class="panel" id="picosAtendimento" aria-labelledby="paTitle">
+    <div class="panel-head"><h2 id="paTitle">Picos e qualidade do atendimento</h2><span class="panel-tag" id="paUnit"></span></div>
+    <p class="pa-sub" id="paRange" role="status">Carregando cupons por hora…</p>
+    <div class="pa-chart" id="paChart" aria-label="Quatro faixas de maior volume de cupons"></div>
+    <p class="pa-note"><strong>Caixas e operadores:</strong> identificação física e nomes pendentes de integração detalhada ao BI. Os códigos consolidados atuais não comprovam quantos caixas estavam atendendo. Não há ranking individual nem dados de fila validados.</p>
+    <details id="paSimulation" hidden>
+      <summary>Simular capacidade de atendimento (dia selecionado)</summary>
+      <p class="pa-sub">Simulação manual, não é histórico nem avaliação real de funcionários. Informe uma meta validada de cupons por caixa/hora e a quantidade média de caixas simultaneamente em atendimento durante cada faixa completa.</p>
+      <label class="pa-sub">Meta de cupons por caixa/hora <input id="paTarget" type="number" min="1" max="10000" step="1" placeholder="Meta"></label>
+      <div class="pa-scroll"><table><thead><tr><th>Horário</th><th>Cupons</th><th>Caixas simulados</th><th>Caixas equivalentes necessários</th><th>Cupons/caixa/h</th><th>Pressão sobre a meta</th></tr></thead><tbody id="paSimRows"></tbody></table></div>
+      <p class="pa-sub">Pressão = cupons ÷ (caixas equivalentes × meta). Acima de 100% indica risco de sobrecarga, não comprova fila. A qualidade real exige tempo de espera e fila medidos separadamente. O fluxo de cupons concluídos pode subestimar a demanda quando há fila.</p>
+    </details>
+    <details><summary>Indicadores da próxima integração</summary><p class="pa-sub">Ranking diário, semanal e mensal por operador: cupons concluídos, faturamento, ticket médio, itens por cupom e produtividade por hora efetivamente trabalhada no caixa. Cobertura: caixas físicos disponíveis, simultaneamente em atendimento e déficit nos picos. Qualidade real: tempo de espera, tamanho da fila e percentual dentro da meta de espera.</p></details>
+  </section>
+
   <div class="rankings-row">
     <div class="panel">
       <div class="panel-head"><h2>Top 10 maior faturamento</h2></div>
@@ -2473,7 +2510,80 @@ function renderKPIs(){
   else rangeEl.textContent = '';
 }
 
+
+var paSimulations = Object.create(null);
+function paPeaks(horas){
+  return (Array.isArray(horas)?horas:[]).slice(0,HOURS.length).map(function(v,i){return {hour:HOURS[i],count:Number(v)};})
+    .filter(function(v){return Number.isFinite(v.count)&&v.count>0;})
+    .sort(function(a,b){return b.count-a.count||a.hour-b.hour;}).slice(0,4);
+}
+function paHour(h){return String(h).padStart(2,'0')+'h–'+String(h+1).padStart(2,'0')+'h';}
+function paNumber(n,digits){return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:digits||0});}
+function paCalculate(count,boxes,target){
+  if(!(Number.isFinite(target)&&target>0))target=0;
+  if(!(Number.isFinite(boxes)&&boxes>0))boxes=0;
+  return {needed:target?Math.ceil(count/target):null,rate:boxes?count/boxes:null,pressure:target&&boxes?100*count/(boxes*target):null};
+}
+function paUpdateSimulation(){
+  var table=document.getElementById('paSimRows'),t=document.getElementById('paTarget'),sim=paSimulations[table.dataset.key];
+  if(!sim)return;
+  sim.target=t.value;var target=t.valueAsNumber;
+  table.querySelectorAll('tr').forEach(function(row){
+    var input=row.querySelector('input');sim.boxes[row.dataset.hour]=input.value;
+    var result=paCalculate(Number(row.dataset.count),input.valueAsNumber,target);
+    row.querySelector('[data-needed]').textContent=result.needed===null?'—':paNumber(result.needed);
+    row.querySelector('[data-rate]').textContent=result.rate===null?'—':paNumber(result.rate,1);
+    var pressure=row.querySelector('[data-pressure]');
+    pressure.textContent=result.pressure===null?'—':paNumber(result.pressure,1)+'%'+(result.pressure>100?' · risco':' · dentro da meta');
+    pressure.className=result.pressure===null?'':result.pressure>100?'pa-bad':'pa-good';
+  });
+}
+function renderPicosAtendimento(){
+  var d=DATA[state.unit]&&DATA[state.unit][state.period],chart=document.getElementById('paChart'),range=document.getElementById('paRange'),simulation=document.getElementById('paSimulation');
+  document.getElementById('paUnit').textContent=unitLabel(state.unit);
+  document.getElementById('paUnit').className='panel-tag '+state.unit;
+  chart.innerHTML='';simulation.hidden=true;
+  if(!d||d.carregando||d.detalhesCarregando){range.textContent='Carregando cupons por hora…';return;}
+  if(d.detalhesErro){range.textContent='Dados por hora indisponíveis. Selecione novamente o período.';return;}
+  if(d.semDados||!d.selecionado){range.textContent='Sem dados importados para este período.';return;}
+  var peaks=paPeaks(d.horas),daily=d.inicio&&d.inicio===d.fim,cut=d.horaMaxima?String(d.horaMaxima).slice(0,5):'',partialHour=cut?Number(cut.slice(0,2)):null;
+  var today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  var currentDay=daily&&d.inicio===today;
+  range.textContent=d.periodo+' · '+(daily?'Quatro maiores faixas de uma hora por cupons concluídos.':'Quatro maiores faixas por soma de cupons no período (não são picos individuais de cada dia).')+(currentDay&&cut?' Última venda às '+cut+'; a faixa em andamento é parcial.':'');
+  if(!peaks.length){chart.textContent='Nenhum cupom registrado nas faixas disponíveis.';return;}
+  var max=peaks[0].count;
+  peaks.forEach(function(p){
+    var partial=currentDay&&p.hour>=partialHour&&partialHour!==null;
+    var row=document.createElement('div');row.className='pa-row';
+    var label=document.createElement('span');label.className='pa-hour';label.textContent=paHour(p.hour)+(partial?'*':'');
+    var track=document.createElement('div');track.className='pa-track';track.setAttribute('aria-hidden','true');
+    var fill=document.createElement('span');fill.className='pa-fill';fill.style.width=(100*p.count/max)+'%';track.appendChild(fill);
+    var count=document.createElement('span');count.className='pa-count';count.textContent=paNumber(p.count)+' cupons';
+    row.append(label,track,count);chart.appendChild(row);
+  });
+  if(currentDay&&peaks.some(function(p){return partialHour!==null&&p.hour>=partialHour;})){
+    var note=document.createElement('span');note.className='pa-sub';note.textContent='* Faixa parcial; não comparar diretamente com horas completas.';chart.appendChild(note);
+  }
+  if(!daily)return;
+  var complete=peaks.filter(function(p){return !currentDay||partialHour!==null&&p.hour<partialHour;});
+  if(!complete.length)return;
+  var key=state.unit+'|'+d.inicio,table=document.getElementById('paSimRows');
+  if(!paSimulations[key])paSimulations[key]={target:'',boxes:{}};
+  var sim=paSimulations[key];table.dataset.key=key;table.innerHTML='';
+  document.getElementById('paTarget').value=sim.target;
+  complete.forEach(function(p){
+    var row=document.createElement('tr');row.dataset.hour=p.hour;row.dataset.count=p.count;
+    row.innerHTML='<td></td><td></td><td><input type="number" min="0" max="1000" step="0.25" placeholder="Caixas"></td><td data-needed>—</td><td data-rate>—</td><td data-pressure>—</td>';
+    row.children[0].textContent=paHour(p.hour);row.children[1].textContent=paNumber(p.count);
+    var input=row.querySelector('input');input.value=sim.boxes[p.hour]||'';input.setAttribute('aria-label','Caixas simulados '+paHour(p.hour));
+    table.appendChild(row);
+  });
+  simulation.hidden=false;paUpdateSimulation();
+}
+document.getElementById('paSimulation').addEventListener('input',paUpdateSimulation);
+
 function renderChart(){
+  renderPicosAtendimento();
   const d = DATA[state.unit][state.period];
   if(d.carregando || d.detalhesCarregando || d.detalhesErro){
     document.getElementById('horasChart').innerHTML='';
